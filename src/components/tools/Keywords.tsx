@@ -1,0 +1,114 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import type { KeywordReport } from "@/lib/analysis";
+import { Bar, CopyButton, ErrorBox, Loading, PageHead, REGIONS, RegionSelect, ScoreRing, SearchForm, Section, Stat, VideoThumb, useApi, useOnLoad, syncUrl } from "../ui";
+import { ago, dur, fmt } from "../format";
+
+type Resp = {
+  report: KeywordReport;
+  related: string[];
+  topTags: { tag: string; count: number }[];
+  videos: { id: string; title: string; thumbnail: string; channelId: string; channelTitle: string; subscribers: number; views: number; viewsPerDay: number; engagement: number; publishedAt: string; duration: number }[];
+};
+
+function verdict(s: number) {
+  if (s >= 60) return { t: "ძლიერი თემა", d: "მოთხოვნა მაღალია, კონკურენცია მართვადი. იმუშავე ამ თემაზე.", c: "text-good" };
+  if (s >= 30) return { t: "მწვანე შუქი", d: "ქულა 30+ (გაკვეთილი 2.13). თემა ღირს, იპოვე საკუთარი კუთხე.", c: "text-brand-deep" };
+  return { t: "სუსტი თემა", d: "ან ძალიან ცოტა ეძებს, ან ბაზარს დიდი არხები ფლობენ. სცადე უფრო ვიწრო ფრაზა.", c: "text-bad" };
+}
+
+export default function Keywords() {
+  const [q, setQ] = useState("");
+  const [region, setRegion] = useState("GE");
+  const { data, error, loading, run } = useApi<Resp>();
+  const go = (kw: string, reg = region) => {
+    setQ(kw);
+    syncUrl({ q: kw, region: reg });
+    const lang = REGIONS.find((r) => r.code === reg)?.lang ?? "ka";
+    run(`/api/keyword?q=${encodeURIComponent(kw)}&region=${reg}&lang=${lang}`);
+  };
+  useOnLoad((p) => {
+    const reg = p.get("region") || "GE";
+    setRegion(reg);
+    const kw = p.get("q");
+    if (kw) go(kw, reg);
+  });
+
+  const r = data?.report;
+  const v = r ? verdict(r.overall) : null;
+  return (
+    <>
+      <PageHead kicker="კვლევა" title="საკვანძო სიტყვების კვლევა">
+        ჩაწერე თემა ისე, როგორც მაყურებელი ეძებს. მიიღებ მოთხოვნის, კონკურენციის და საერთო ქულას, დაკავშირებულ ძიებებს და ტოპ ვიდეოების ტეგებს.
+        <SearchForm placeholder="მაგ: youtube არხის გახსნა" value={q} onChange={setQ} onSubmit={(s) => go(s)} loading={loading} extra={<RegionSelect value={region} onChange={setRegion} />} />
+      </PageHead>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        {error && <ErrorBox message={error} />}
+        {loading && <Loading />}
+        {r && data && !loading && (
+          <div className="mt-8 grid gap-6">
+            <div className="card p-6 grid md:grid-cols-[auto_1fr] gap-8 items-center">
+              <div className="flex gap-6 justify-center">
+                <ScoreRing value={r.overall} label="საერთო ქულა" />
+                <ScoreRing value={r.demand} label="მოთხოვნა" size={104} />
+                <ScoreRing value={r.competition} label="კონკურენცია" size={104} invert />
+              </div>
+              <div>
+                <p className={`font-caps text-2xl ${v!.c}`}>{v!.t}</p>
+                <p className="text-muted mt-1 text-lg">{v!.d}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Link className="chip hover:border-brand" href={`/titles?q=${encodeURIComponent(r.keyword)}`}>სათაურები ამ თემაზე →</Link>
+                  <Link className="chip hover:border-brand" href={`/niche?topics=${encodeURIComponent(r.keyword)}`}>ნიშის ვალიდაცია →</Link>
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <Stat label="ნახვები (მედიანა, ტოპ 20)" value={fmt(r.medianViews)} hint={`${fmt(r.medianViewsPerDay)} ნახვა დღეში`} />
+              <Stat label="ტოპ არხების ზომა (მედიანა)" value={fmt(r.medianSubs)} hint="გამომწერი" />
+              <Stat label="პატარა არხების გამარჯვება" value={`${r.smallChannelWins}/20`} hint="< 100K გამომწერით, საშუალოზე მეტი ნახვით" accent={r.smallChannelWins >= 3} />
+              <Stat label="ზუსტი ფრაზა სათაურში" value={`${r.titleMatchShare}%`} hint={`ახალი ვიდეოები (< 1 წელი): ${r.freshShare}%`} />
+            </div>
+            <div className="grid lg:grid-cols-2 gap-6">
+              <Section title="დაკავშირებული ძიებები" right={data.related.length ? <CopyButton text={data.related.join("\n")} /> : null}>
+                {data.related.length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {data.related.map((s) => <button key={s} className="chip hover:border-brand hover:text-brand-deep" onClick={() => go(s)}>{s}</button>)}
+                  </div>
+                ) : <p className="text-muted">YouTube-მა მინიშნებები არ დააბრუნა: ეს ხშირად ნიშნავს, რომ ფრაზას ცოტა ეძებს.</p>}
+                <p className="text-sm text-muted mt-4">YouTube-ის ძიების მინიშნებები: ზუსტად ის, რასაც ხალხი წერს. დააჭირე ფრაზას ანალიზისთვის.</p>
+              </Section>
+              <Section title="ტოპ ვიდეოების ტეგები" right={data.topTags.length ? <CopyButton text={data.topTags.map((t) => t.tag).join(", ")} label="ყველას კოპირება" /> : null}>
+                {data.topTags.length ? (
+                  <div className="grid gap-2">
+                    {data.topTags.slice(0, 14).map((t) => (
+                      <div key={t.tag} className="grid grid-cols-[1fr_120px_32px] items-center gap-3 text-[15px]">
+                        <span className="truncate">{t.tag}</span><Bar value={t.count} max={data.topTags[0].count} /><span className="text-muted text-right tabular">{t.count}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : <p className="text-muted">ტოპ ვიდეოებს ტეგები არ აქვთ.</p>}
+              </Section>
+            </div>
+            <Section title="ვინ არის ტოპში">
+              <ul className="divide-y divide-line/60">
+                {data.videos.map((x, i) => (
+                  <li key={x.id} className="py-3 flex gap-4 items-center">
+                    <span className="w-6 text-muted font-semibold tabular">{i + 1}</span>
+                    <VideoThumb id={x.id} src={x.thumbnail} title={x.title} duration={dur(x.duration)} />
+                    <div className="min-w-0 flex-1">
+                      <a href={`https://www.youtube.com/watch?v=${x.id}`} target="_blank" rel="noreferrer" className="font-semibold leading-snug line-clamp-2 hover:text-brand-deep">{x.title}</a>
+                      <Link href={`/channel?q=${x.channelId}`} className="text-sm text-muted hover:text-brand-deep">{x.channelTitle} · {fmt(x.subscribers)} გამომწერი</Link>
+                      <p className="text-sm text-muted mt-1 tabular">{fmt(x.views)} ნახვა · {fmt(x.viewsPerDay)}/დღე · {ago(x.publishedAt)} · ჩართულობა {x.engagement}%</p>
+                    </div>
+                    <Link href={`/video?q=${x.id}`} className="hidden sm:inline-flex chip hover:border-brand">აუდიტი</Link>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

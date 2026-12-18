@@ -1,0 +1,167 @@
+"use client";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import Icon from "./Icon";
+
+export function PageHead({ kicker, title, children }: { kicker: string; title: string; children?: ReactNode }) {
+  return (
+    <section className="bg-gradient-to-b from-cream to-white border-b border-line/60">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-12 pb-10">
+        <p className="text-sm font-semibold text-brand-deep uppercase tracking-wider">{kicker}</p>
+        <h1 className="font-caps text-3xl sm:text-[44px] leading-tight mt-2">{title}</h1>
+        {children && <div className="mt-3 max-w-2xl text-muted text-lg leading-relaxed">{children}</div>}
+      </div>
+    </section>
+  );
+}
+
+export function SearchForm({ placeholder, value, onChange, onSubmit, loading, extra, button = "ანალიზი" }: {
+  placeholder: string; value: string; onChange: (v: string) => void; onSubmit: (q: string) => void; loading?: boolean; extra?: ReactNode; button?: string;
+}) {
+  const submit = (e: FormEvent) => { e.preventDefault(); if (value.trim()) onSubmit(value.trim()); };
+  return (
+    <form onSubmit={submit} className="flex flex-col sm:flex-row gap-3 mt-6 max-w-3xl">
+      <input className="input flex-1" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
+      {extra}
+      <button className="btn-primary" disabled={loading}>{loading ? "იტვირთება…" : button}<Icon name="arrow" className="w-4 h-4" /></button>
+    </form>
+  );
+}
+
+export function useApi<T>() {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const run = useCallback(async (url: string) => {
+    setLoading(true); setError(null);
+    try {
+      const res = await fetch(url);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "შეცდომა");
+      setData(json as T);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "შეცდომა"); setData(null);
+    } finally { setLoading(false); }
+  }, []);
+  return { data, error, loading, run };
+}
+
+export function ErrorBox({ message }: { message: string }) {
+  return <div role="alert" className="mt-6 rounded-xl border border-bad/30 bg-red-50 text-bad px-4 py-3 flex gap-2 items-start"><Icon name="warn" className="w-5 h-5 mt-0.5 shrink-0" />{message}</div>;
+}
+
+export function Loading() {
+  return (
+    <div className="mt-8 grid gap-4" aria-busy>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-28" />)}</div>
+      <div className="skeleton h-72" />
+    </div>
+  );
+}
+
+export function Stat({ label, value, hint, accent }: { label: string; value: ReactNode; hint?: ReactNode; accent?: boolean }) {
+  return (
+    <div className={`card p-5 ${accent ? "!bg-brand-soft !border-brand-tint/70" : ""}`}>
+      <p className="text-sm text-muted">{label}</p>
+      <p className="text-2xl sm:text-3xl font-bold mt-1 tabular">{value}</p>
+      {hint && <p className="text-[13px] text-muted mt-1 leading-snug">{hint}</p>}
+    </div>
+  );
+}
+
+export function scoreColor(s: number) { return s >= 60 ? "#15803d" : s >= 30 ? "#f15b12" : "#b91c1c"; }
+
+export function ScoreRing({ value, label, size = 132, invert = false }: { value: number; label: string; size?: number; invert?: boolean }) {
+  const r = 52, c = 2 * Math.PI * r, color = scoreColor(invert ? 100 - value : value);
+  return (
+    <div className="flex flex-col items-center">
+      <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={`${label}: ${value}`}>
+        <circle cx="60" cy="60" r={r} stroke="#f0e6d8" strokeWidth="10" fill="none" />
+        <circle cx="60" cy="60" r={r} stroke={color} strokeWidth="10" fill="none" strokeLinecap="round"
+          strokeDasharray={`${(value / 100) * c} ${c}`} transform="rotate(-90 60 60)" />
+        <text x="60" y="68" textAnchor="middle" fontSize="30" fontWeight="700" fill="#191a1c">{value}</text>
+      </svg>
+      <p className="text-sm font-semibold text-muted mt-1">{label}</p>
+    </div>
+  );
+}
+
+export function Bar({ value, max = 100, color = "#f15b12" }: { value: number; max?: number; color?: string }) {
+  return <div className="h-2 rounded-full bg-[#f0e6d8] overflow-hidden"><div className="h-full rounded-full" style={{ width: `${Math.min(100, (value / max) * 100)}%`, background: color }} /></div>;
+}
+
+export function CheckRow({ ok, label, detail, lesson }: { ok: boolean | "warn"; label: string; detail: string; lesson?: string }) {
+  const cls = ok === true ? "bg-green-50 text-good" : ok === "warn" ? "bg-amber-50 text-warn" : "bg-red-50 text-bad";
+  return (
+    <li className="flex gap-3 py-3 border-b border-line/60 last:border-0">
+      <span className={`w-8 h-8 shrink-0 rounded-full grid place-items-center ${cls}`}><Icon name={ok === true ? "check" : ok === "warn" ? "warn" : "x"} className="w-4 h-4" /></span>
+      <div className="min-w-0">
+        <p className="font-semibold">{label}{lesson && <span className="ml-2 text-xs font-medium text-brand-deep bg-brand-soft rounded-full px-2 py-0.5 align-middle">{lesson}</span>}</p>
+        <p className="text-[15px] text-muted leading-relaxed">{detail}</p>
+      </div>
+    </li>
+  );
+}
+
+export function CopyButton({ text, label = "კოპირება" }: { text: string; label?: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button type="button" className="chip hover:border-brand hover:text-brand-deep" onClick={async () => { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); }}>
+      <Icon name={done ? "check" : "copy"} className="w-4 h-4" />{done ? "დაკოპირდა" : label}
+    </button>
+  );
+}
+
+export function Section({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
+  return (
+    <section className="card p-5 sm:p-6">
+      <div className="flex items-center justify-between gap-3 mb-4"><h2 className="font-caps text-xl">{title}</h2>{right}</div>
+      {children}
+    </section>
+  );
+}
+
+export const REGIONS = [
+  { code: "GE", label: "საქართველო", lang: "ka" },
+  { code: "US", label: "აშშ", lang: "en" },
+  { code: "GB", label: "დიდი ბრიტანეთი", lang: "en" },
+  { code: "DE", label: "გერმანია", lang: "de" },
+  { code: "UA", label: "უკრაინა", lang: "uk" },
+  { code: "TR", label: "თურქეთი", lang: "tr" },
+  { code: "RU", label: "რუსეთი", lang: "ru" },
+];
+
+export function RegionSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <select className="input sm:!w-48" value={value} onChange={(e) => onChange(e.target.value)} aria-label="ქვეყანა">
+      {REGIONS.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
+    </select>
+  );
+}
+
+/** Runs once on first load with the page's query string (shareable links). */
+export function useOnLoad(onLoad: (params: URLSearchParams) => void) {
+  const first = useRef(onLoad);
+  useEffect(() => {
+    first.current(new URLSearchParams(window.location.search));
+  }, []);
+}
+
+/** Keeps the address bar in sync with the current search, so the link can be shared. */
+export function syncUrl(params: Record<string, string>) {
+  const url = new URL(window.location.href);
+  for (const [k, v] of Object.entries(params)) {
+    if (v) url.searchParams.set(k, v);
+    else url.searchParams.delete(k);
+  }
+  window.history.replaceState(null, "", url);
+}
+
+export function VideoThumb({ id, src, title, duration }: { id: string; src: string; title: string; duration?: string }) {
+  return (
+    <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noreferrer" className="relative block shrink-0 w-40 sm:w-44 aspect-video rounded-xl overflow-hidden bg-paper">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={title} loading="lazy" className="w-full h-full object-cover" />
+      {duration && <span className="absolute right-1.5 bottom-1.5 text-xs font-semibold bg-black/80 text-white rounded px-1.5 py-0.5 tabular">{duration}</span>}
+    </a>
+  );
+}

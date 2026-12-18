@@ -1,0 +1,106 @@
+"use client";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { Bar, CopyButton, ErrorBox, Loading, PageHead, SearchForm, Section, Stat, VideoThumb, useApi, useOnLoad, syncUrl } from "../ui";
+import { ago, dur, fmt } from "../format";
+
+type V = { id: string; title: string; thumbnail: string; publishedAt: string; duration: number; views: number; likes: number; comments: number; viewsPerDay: number; engagement: number; outlier: number; tags: string[] };
+type Resp = {
+  channel: { id: string; title: string; handle?: string; description: string; thumbnail: string; banner?: string; country?: string; publishedAt: string; subscribers: number; hiddenSubscribers: boolean; views: number; videoCount: number; keywords: string[] };
+  stats: { analysed: number; medianViews: number; avgViews: number; medianLong: number; medianShorts: number; longCount: number; shortsCount: number; engagement: number; uploadsPerWeek: number; daysSinceLast: number | null; outliers5x: number; viewsPerSub: number | null; weekday: { day: number; count: number; avgViews: number }[]; topTags: { tag: string; count: number }[] };
+  videos: V[];
+};
+const DAYS = ["კვირა", "ორშაბათი", "სამშაბათი", "ოთხშაბათი", "ხუთშაბათი", "პარასკევი", "შაბათი"];
+type Sort = "recent" | "views" | "outlier" | "engagement";
+
+export default function ChannelTool() {
+  const [q, setQ] = useState("");
+  const [sort, setSort] = useState<Sort>("outlier");
+  const { data, error, loading, run } = useApi<Resp>();
+  const go = (s: string) => { setQ(s); syncUrl({ q: s }); run(`/api/channel?q=${encodeURIComponent(s)}`); };
+  useOnLoad((p) => { const s = p.get("q"); if (s) go(s); });
+
+  const videos = useMemo(() => {
+    const v = [...(data?.videos ?? [])];
+    if (sort === "views") v.sort((a, b) => b.views - a.views);
+    if (sort === "outlier") v.sort((a, b) => b.outlier - a.outlier);
+    if (sort === "engagement") v.sort((a, b) => b.engagement - a.engagement);
+    return v;
+  }, [data, sort]);
+
+  const c = data?.channel, s = data?.stats;
+  const maxDay = s ? Math.max(...s.weekday.map((d) => d.avgViews), 1) : 1;
+  return (
+    <>
+      <PageHead kicker="კონკურენტები" title="არხის ანალიზი">
+        ჩასვი არხის ბმული, @handle ან სახელი. ნახავ ბოლო 50 ვიდეოს სტატისტიკას, ატვირთვის რიტმს და outlier ვიდეოებს: იმას, რაც ამ არხზე საშუალოზე 5-ჯერ და მეტად იმუშავა.
+        <SearchForm placeholder="მაგ: @mkbhd ან youtube.com/@..." value={q} onChange={setQ} onSubmit={go} loading={loading} />
+      </PageHead>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        {error && <ErrorBox message={error} />}
+        {loading && <Loading />}
+        {c && s && !loading && (
+          <div className="mt-8 grid gap-6">
+            <div className="card overflow-hidden">
+              {c.banner && <div className="h-28 sm:h-40 bg-cover bg-center" style={{ backgroundImage: `url(${c.banner}=w1600)` }} />}
+              <div className="p-6 flex flex-col sm:flex-row gap-5 sm:items-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={c.thumbnail} alt={c.title} className="w-20 h-20 rounded-full border-4 border-white shadow -mt-0 sm:-mt-12 bg-white" />
+                <div className="flex-1 min-w-0">
+                  <h2 className="font-caps text-2xl">{c.title}</h2>
+                  <p className="text-muted">{c.handle} {c.country && `· ${c.country}`} · შეიქმნა {new Date(c.publishedAt).getFullYear()}</p>
+                </div>
+                <a href={`https://www.youtube.com/channel/${c.id}`} target="_blank" rel="noreferrer" className="btn-primary">YouTube-ზე</a>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <Stat label="გამომწერები" value={c.hiddenSubscribers ? "დამალულია" : fmt(c.subscribers)} />
+              <Stat label="ნახვები სულ" value={fmt(c.views)} hint={`${fmt(c.videoCount)} ვიდეო`} />
+              <Stat label="ნახვები ვიდეოზე (მედიანა)" value={fmt(s.medianViews)} hint={`საშუალო ${fmt(s.avgViews)} · ბოლო ${s.analysed} ვიდეო`} />
+              <Stat label="5x outlier ვიდეოები" value={s.outliers5x} hint="საშუალოზე 5-ჯერ მეტი ნახვა (2.13 · პუნქტი 6)" accent={s.outliers5x > 0} />
+              <Stat label="ატვირთვის სიხშირე" value={`${s.uploadsPerWeek}/კვ.`} hint={s.daysSinceLast !== null ? `ბოლო ვიდეო ${s.daysSinceLast} დღის წინ` : undefined} />
+              <Stat label="ჩართულობა (მედიანა)" value={`${s.engagement}%`} hint="(მოწონება + კომენტარი) / ნახვა" />
+              <Stat label="გრძელი vs Shorts" value={`${s.longCount} / ${s.shortsCount}`} hint={`მედიანა: ${fmt(s.medianLong)} / ${fmt(s.medianShorts)}`} />
+              <Stat label="ნახვა / გამომწერი" value={s.viewsPerSub !== null ? `${s.viewsPerSub}%` : "—"} hint="რამდენ % აღწევს ტიპური ვიდეო" />
+            </div>
+            <div className="grid lg:grid-cols-2 gap-6">
+              <Section title="რომელ დღეს ტვირთავს">
+                <div className="grid gap-2">
+                  {[1, 2, 3, 4, 5, 6, 0].map((i) => { const d = s.weekday[i]; return (
+                    <div key={i} className="grid grid-cols-[100px_1fr_110px] gap-3 items-center text-[15px]">
+                      <span>{DAYS[i]}</span><Bar value={d.avgViews} max={maxDay} /><span className="text-muted text-right tabular">{d.count} ვ. · {fmt(d.avgViews)}</span>
+                    </div>); })}
+                </div>
+                <p className="text-sm text-muted mt-3">ზოლი: საშუალო ნახვები იმ დღეს ატვირთულ ვიდეოებზე (UTC).</p>
+              </Section>
+              <Section title="ხშირი ტეგები" right={s.topTags.length ? <CopyButton text={s.topTags.map((t) => t.tag).join(", ")} /> : null}>
+                <div className="flex flex-wrap gap-2">
+                  {s.topTags.length ? s.topTags.map((t) => <Link key={t.tag} href={`/keywords?q=${encodeURIComponent(t.tag)}`} className="chip hover:border-brand">{t.tag}<span className="text-muted">{t.count}</span></Link>) : <p className="text-muted">ამ არხის ვიდეოებს ტეგები არ აქვს.</p>}
+                </div>
+                {c.keywords.length > 0 && <><p className="font-semibold mt-5 mb-2">არხის საკვანძო სიტყვები</p><div className="flex flex-wrap gap-2">{c.keywords.map((k) => <span key={k} className="chip">{k}</span>)}</div></>}
+              </Section>
+            </div>
+            <Section title="ვიდეოები" right={
+              <select className="input !min-h-[40px] !w-auto !py-1" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="დალაგება">
+                <option value="outlier">Outlier ქულით</option><option value="views">ნახვებით</option><option value="engagement">ჩართულობით</option><option value="recent">ახალი პირველი</option>
+              </select>}>
+              <ul className="divide-y divide-line/60">
+                {videos.map((x) => (
+                  <li key={x.id} className="py-3 flex gap-4 items-center">
+                    <VideoThumb id={x.id} src={x.thumbnail} title={x.title} duration={dur(x.duration)} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold leading-snug line-clamp-2">{x.title}</p>
+                      <p className="text-sm text-muted mt-1 tabular">{fmt(x.views)} ნახვა · {fmt(x.viewsPerDay)}/დღე · {ago(x.publishedAt)} · ჩართულობა {x.engagement}%</p>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold tabular ${x.outlier >= 5 ? "bg-brand text-white" : x.outlier >= 2 ? "bg-brand-soft text-brand-deep" : "bg-paper text-muted"}`} title="ნახვები / არხის მედიანა">{x.outlier}x</span>
+                    <Link href={`/video?q=${x.id}`} className="hidden sm:inline-flex chip hover:border-brand">აუდიტი</Link>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
