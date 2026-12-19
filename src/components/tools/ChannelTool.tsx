@@ -2,13 +2,13 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Bar, CopyButton, ErrorBox, Group, Legend, Loading, PageHead, SearchForm, Stat, Tabs, VideoThumb, toneText, useApi, useOnLoad, syncUrl } from "../ui";
-import { rate } from "@/lib/rate";
+import { OUTLIER_MEGA_X, OUTLIER_X, rate } from "@/lib/rate";
 import { ago, dur, fmt } from "../format";
 
 type V = { id: string; title: string; thumbnail: string; publishedAt: string; duration: number; views: number; likes: number; comments: number; viewsPerDay: number; engagement: number; outlier: number; tags: string[] };
 type Resp = {
   channel: { id: string; title: string; handle?: string; description: string; thumbnail: string; banner?: string; country?: string; publishedAt: string; subscribers: number; hiddenSubscribers: boolean; views: number; videoCount: number; keywords: string[] };
-  stats: { analysed: number; medianViews: number; avgViews: number; medianLong: number; medianShorts: number; longCount: number; shortsCount: number; engagement: number; uploadsPerWeek: number; daysSinceLast: number | null; outliers5x: number; viewsPerSub: number | null; weekday: { day: number; count: number; avgViews: number }[]; topTags: { tag: string; count: number }[] };
+  stats: { analysed: number; medianViews: number; avgViews: number; medianLong: number; medianShorts: number; longCount: number; shortsCount: number; engagement: number; uploadsPerWeek: number; daysSinceLast: number | null; outliers: number; viewsPerSub: number | null; weekday: { day: number; count: number; avgViews: number }[]; topTags: { tag: string; count: number }[] };
   videos: V[];
 };
 const DAYS = ["კვირა", "ორშაბათი", "სამშაბათი", "ოთხშაბათი", "ხუთშაბათი", "პარასკევი", "შაბათი"];
@@ -35,7 +35,7 @@ export default function ChannelTool() {
   return (
     <>
       <PageHead kicker="კონკურენტები" title="არხის ანალიზი">
-        ჩასვი არხის ბმული, @handle ან სახელი. ნახავ ბოლო 50 ვიდეოს სტატისტიკას, ატვირთვის რიტმს და outlier ვიდეოებს: იმას, რაც ამ არხზე საშუალოზე 5-ჯერ და მეტად იმუშავა.
+        ჩასვი არხის ბმული, @handle ან სახელი. ნახავ ბოლო 50 ვიდეოს სტატისტიკას, ატვირთვის რიტმს და outlier ვიდეოებს: იმას, რაც ამ არხზე მედიანაზე 50-ჯერ და მეტად იმუშავა.
         <SearchForm placeholder="მაგ: @mkbhd ან youtube.com/@..." value={q} onChange={setQ} onSubmit={go} loading={loading} />
       </PageHead>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -63,7 +63,7 @@ export default function ChannelTool() {
             </Group>
             <Group title="შესრულება" hint="ბოლო ვიდეოების მიხედვით">
               <Stat label="ნახვები ვიდეოზე (მედიანა)" value={fmt(s.medianViews)} hint={`საშუალო ${fmt(s.avgViews)}`} />
-              <Stat label="5x outlier ვიდეოები" value={s.outliers5x} hint="საშუალოზე 5-ჯერ მეტი ნახვა (2.13 · პუნქტი 6)" rating={rate.outliers(s.outliers5x)} />
+              <Stat label={`${OUTLIER_X}x+ outlier ვიდეოები`} value={s.outliers} hint={`მედიანაზე ${OUTLIER_X}-ჯერ და მეტი ნახვა`} rating={rate.outliers(s.outliers)} />
               <Stat label="ჩართულობა (მედიანა)" value={`${s.engagement}%`} rating={rate.engagement(s.engagement)} meter={{ value: s.engagement, max: 8 }} hint="(მოწონება + კომენტარი) / ნახვა" />
               <Stat label="გრძელი vs Shorts" value={`${s.longCount} / ${s.shortsCount}`} hint={`მედიანა: ${fmt(s.medianLong)} / ${fmt(s.medianShorts)}`} />
             </Group>
@@ -102,7 +102,7 @@ export default function ChannelTool() {
                             <p className="font-semibold leading-snug line-clamp-2">{x.title}</p>
                             <p className="text-sm text-muted mt-1 tabular">{fmt(x.views)} ნახვა · {fmt(x.viewsPerDay)}/დღე · {ago(x.publishedAt)} · ჩართულობა <b className={toneText(rate.engagement(x.engagement).tone)}>{x.engagement}%</b></p>
                           </div>
-                          <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold tabular ${x.outlier >= 5 ? "bg-green-600 text-white" : x.outlier >= 2 ? "bg-green-100 text-good" : x.outlier < 0.5 ? "bg-red-100 text-bad" : "bg-paper text-muted border border-line"}`} title="ნახვები / არხის მედიანა: ≥ 5x outlier, ≥ 2x კარგი, < 0.5x სუსტი">{x.outlier >= 5 && "✓ "}{x.outlier}x</span>
+                          <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold tabular ${x.outlier >= OUTLIER_MEGA_X ? "bg-green-700 text-white" : x.outlier >= OUTLIER_X ? "bg-green-600 text-white" : "bg-paper text-muted border border-line"}`} title={`ნახვები / არხის მედიანა: ≥ ${OUTLIER_X}x = outlier`}>{x.outlier >= OUTLIER_X && "✓ "}{x.outlier}x</span>
                           <Link href={`/video?q=${x.id}`} className="hidden sm:inline-flex chip hover:border-brand">აუდიტი</Link>
                         </li>
                       ))}

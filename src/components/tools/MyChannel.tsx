@@ -33,7 +33,7 @@ const TRAFFIC: Record<string, string> = {
   SOUND_PAGE: "ხმის გვერდი", LIVE_REDIRECT: "Live გადამისამართება", CAMPAIGN_CARD: "კამპანიის ბარათი",
   ADVERTISING: "რეკლამა", PROMOTED: "Promote", VIDEO_REMIXES: "რემიქსები", NO_LINK_EMBEDDED: "ჩაშენებული ვიდეო",
 };
-// Lesson 5.3 – unofficial 2026 niche ranges (CTRpilot), %.
+// Unofficial 2026 niche ranges (CTRpilot), %.
 const NICHES: [string, number, number][] = [
   ["განათლება", 2.9, 7.4], ["გეიმინგი", 3.8, 9.2], ["სილამაზე", 3.5, 8.4], ["კულინარია", 3.4, 8.1], ["ფინანსები", 3.1, 8.0],
   ["ფიტნესი", 3.2, 7.6], ["სპორტი", 2.9, 7.5], ["პირადი განვითარება", 2.8, 7.1], ["მოგზაურობა", 2.8, 7.2],
@@ -92,7 +92,7 @@ export default function MyChannel() {
   return (
     <>
       <PageHead kicker="ჩემი არხი · YouTube Analytics" title="შენი არხის დახურული ციფრები">
-        ყურების დრო, AVD/AVP, retention გრაფიკი, ტრაფიკის წყაროები და CTR, DG-ის გაკვეთილების ნორმებთან შედარებით.
+        ყურების დრო, AVD/AVP, retention გრაფიკი, ტრაფიკის წყაროები და CTR, ნიშის ნორმებთან შედარებით.
       </PageHead>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8">
         {authError && <ErrorBox message={authError} />}
@@ -150,7 +150,7 @@ function Dashboard({ ov, reach, niche, setNiche, openVideo, vidLoading }: {
   const ctrByVideo = new Map((reach?.videos ?? []).map((v) => [v.id, v]));
   const [lo, hi] = [NICHES[niche][1] / 100, NICHES[niche][2] / 100];
   const ctr = reach?.ctr ?? null;
-  const ctrVerdict = ctr == null ? null : ctr < lo ? { c: "text-bad", t: "ნიშის ქვედა ზღვარზე დაბალია: სათაური და thumbnail-ი გადახედე (6.6)." } : ctr > hi ? { c: "text-good", t: "ნიშის ზედა ზღვარზე მაღალია: შესანიშნავი შეფუთვაა." } : { c: "text-ink", t: "ნიშის ნორმალურ დიაპაზონშია." };
+  const ctrVerdict = ctr == null ? null : ctr < lo ? { c: "text-bad", t: "ნიშის ქვედა ზღვარზე დაბალია: სათაური და thumbnail-ი გადახედე." } : ctr > hi ? { c: "text-good", t: "ნიშის ზედა ზღვარზე მაღალია: შესანიშნავი შეფუთვაა." } : { c: "text-ink", t: "ნიშის ნორმალურ დიაპაზონშია." };
 
   return (
     <div className="mt-6 grid grid-cols-1 gap-6 [&>*]:min-w-0">
@@ -181,7 +181,7 @@ function Dashboard({ ov, reach, niche, setNiche, openVideo, vidLoading }: {
               );
             })}
           </ul>
-          <p className="text-sm text-muted mt-4">ძიებიდან მოსული ტრაფიკი SEO-ზეა დამოკიდებული (8.12), შემოთავაზებული და მთავარი გვერდი კი CTR-სა და retention-ზე.</p>
+          <p className="text-sm text-muted mt-4">ძიებიდან მოსული ტრაფიკი SEO-ზეა დამოკიდებული, შემოთავაზებული და მთავარი გვერდი კი CTR-სა და retention-ზე.</p>
         </Section>
 
         <Section title="Impressions და CTR" right={<select className="input !w-auto !py-1.5 text-sm" value={niche} onChange={(e) => setNiche(+e.target.value)} aria-label="ნიშა">{NICHES.map(([l], i) => <option key={l} value={i}>{l}</option>)}</select>}>
@@ -209,7 +209,7 @@ function Dashboard({ ov, reach, niche, setNiche, openVideo, vidLoading }: {
               {reach.daily.length > 1 && <div className="mt-4"><LineChart ariaLabel="CTR დღეების მიხედვით" height={160} fmtY={(v) => pct(v)} data={reach.daily.map((d, i) => ({ x: i, y: d.ctr, label: day(d.date) }))} /></div>}
             </>
           )}
-          <p className="text-xs text-muted mt-4 leading-relaxed">ნორმები არაოფიციალურია (CTRpilot 2026, გაკვეთილი 5.3). YouTube-ის თქმით, არხების ნახევარს CTR 2–10% აქვს. როცა impressions იზრდება, CTR ბუნებრივად ეცემა.</p>
+          <p className="text-xs text-muted mt-4 leading-relaxed">ნორმები არაოფიციალურია (CTRpilot 2026). YouTube-ის თქმით, არხების ნახევარს CTR 2–10% აქვს. როცა impressions იზრდება, CTR ბუნებრივად ეცემა.</p>
         </Section>
       </div>
 
@@ -251,9 +251,9 @@ function Retention({ v, close }: { v: VideoDetail; close: () => void }) {
   const avp = n(v.totals.averageViewPercentage);
   const s30 = v.hook.s30;
   const tips: string[] = [];
-  if (s30 != null && s30 < 0.6) tips.push(`30 წამზე მაყურებლის მხოლოდ ${pct(s30, 0)} რჩება. პირველი 15 წამი გააძლიერე: დაპირება → მტკიცებულება → ღია კითხვა (6.6).`);
+  if (s30 != null && s30 < 0.6) tips.push(`30 წამზე მაყურებლის მხოლოდ ${pct(s30, 0)} რჩება. პირველი 15 წამი გააძლიერე: დაპირება → მტკიცებულება → ღია კითხვა.`);
   if (s30 != null && s30 >= 0.7) tips.push(`ძლიერი ჰუკი: 30 წამზე ${pct(s30, 0)} რჩება. ამ ინტროს ფორმულა სხვა ვიდეოებშიც გამოიყენე.`);
-  if (avp && avp < 35) tips.push(`AVP ${avp.toFixed(0)}%: ვიდეოს შუა ნაწილი გაამოკლე და ყოველ 60–90 წამში ახალი „ღია კითხვა“ ჩასვი (5.4).`);
+  if (avp && avp < 35) tips.push(`AVP ${avp.toFixed(0)}%: ვიდეოს შუა ნაწილი გაამოკლე და ყოველ 60–90 წამში ახალი „ღია კითხვა“ ჩასვი.`);
   if (v.relAvg != null && v.relAvg < 0.4) tips.push("მსგავსი სიგრძის YouTube ვიდეოებთან შედარებით retention საშუალოზე დაბალია.");
   if (v.relAvg != null && v.relAvg > 0.6) tips.push("მსგავსი სიგრძის YouTube ვიდეოებთან შედარებით retention საშუალოზე მაღალია.");
   const pts = v.points.map((p) => ({ x: p.t, y: p.watch, label: dur(Math.round(p.t * v.video.duration)) }));
@@ -263,7 +263,7 @@ function Retention({ v, close }: { v: VideoDetail; close: () => void }) {
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           {v.video.thumbnail && <img src={v.video.thumbnail} alt="" className="w-28 aspect-video object-cover rounded-lg shrink-0" />}
-          <div className="min-w-0"><p className="text-sm text-brand-deep font-semibold">Retention · გაკვეთილი 5.5</p><h2 className="font-bold text-lg line-clamp-2">{v.video.title}</h2></div>
+          <div className="min-w-0"><p className="text-sm text-brand-deep font-semibold">Retention</p><h2 className="font-bold text-lg line-clamp-2">{v.video.title}</h2></div>
         </div>
         <button onClick={close} className="chip" aria-label="დახურვა"><Icon name="x" className="w-4 h-4" /></button>
       </div>

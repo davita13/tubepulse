@@ -26,7 +26,7 @@ export default function VideoTool() {
   return (
     <>
       <PageHead kicker="ატვირთვამდე და მერე" title="ვიდეოს აუდიტი">
-        ჩასვი ვიდეოს ბმული. ნახავ დამალულ ტეგებს, ჩართულობას და DG-ის ატვირთვის წინა ჩამონათვლის (9.1) და აღწერის სტრუქტურის (8.12) ავტომატურ შემოწმებას.
+        ჩასვი ვიდეოს ბმული. ნახავ დამალულ ტეგებს, ჩართულობას და ატვირთვის წინა ჩამონათვლის, აღწერის სტრუქტურის ავტომატურ შემოწმებას.
         <SearchForm placeholder="youtube.com/watch?v=... ან youtu.be/..." value={q} onChange={setQ} onSubmit={(s) => go(s)} loading={loading}
           extra={<input className="input sm:!w-56" placeholder="მთავარი keyword (არჩევითი)" value={kw} onChange={(e) => setKw(e.target.value)} aria-label="მთავარი საკვანძო სიტყვა" />} />
       </PageHead>
@@ -73,7 +73,7 @@ export default function VideoTool() {
                 {tab === "seo" && (
                   <div className="grid lg:grid-cols-[260px_1fr] gap-8 items-start">
                     <div>
-                      <div className="flex justify-center"><ScoreRing value={data.audit.score} label="DG ჩამონათვალი" size={150} /></div>
+                      <div className="flex justify-center"><ScoreRing value={data.audit.score} label="SEO ქულა" size={150} /></div>
                       <p className="text-center font-bold mt-2" style={{ color: band(data.audit.score).color }}>{band(data.audit.score).label}</p>
                       <BandScale value={data.audit.score} />
                       <p className="text-muted mt-4 text-center text-sm">ავტომატურად შემოწმებადი პუნქტები. Thumbnail, hook და end screen თავად გადაამოწმე.</p>

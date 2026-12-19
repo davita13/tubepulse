@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
   title: { default: "DG Creator Analytics — YouTube ანალიტიკა ქართულად", template: "%s · DG Creator Analytics" },
-  description: "საკვანძო სიტყვების კვლევა, არხისა და ვიდეოს ანალიზი, სათაურების ლაბორატორია და ნიშის ვალიდატორი — DG Creator-ის მეთოდოლოგიით.",
+  description: "საკვანძო სიტყვების კვლევა, არხისა და ვიდეოს ანალიზი, სათაურების ლაბორატორია და ნიშის ვალიდატორი.",
   icons: { icon: "/brand/favicon.png" },
 };
 

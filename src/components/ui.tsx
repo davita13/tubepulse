@@ -214,7 +214,7 @@ export function CheckRow({ ok, label, detail, lesson }: { ok: boolean | "warn"; 
     <li className="flex gap-3 py-3 border-b border-line/60 last:border-0">
       <span className={`w-8 h-8 shrink-0 rounded-full grid place-items-center ${cls}`}><Icon name={ok === true ? "check" : ok === "warn" ? "warn" : "x"} className="w-4 h-4" /></span>
       <div className="min-w-0">
-        <p className="font-semibold">{label}{lesson && <span className="ml-2 text-xs font-medium text-brand-deep bg-brand-soft rounded-full px-2 py-0.5 align-middle">{lesson}</span>}</p>
+        <p className="font-semibold">{label}</p>
         <p className="text-[15px] text-muted leading-relaxed">{detail}</p>
       </div>
     </li>

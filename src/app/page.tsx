@@ -12,7 +12,7 @@ export default function Home() {
             <p className="chip !bg-white"><span className="w-2 h-2 rounded-full bg-brand" />YouTube ანალიტიკა ქართულად</p>
             <h1 className="font-caps text-4xl sm:text-6xl leading-[1.1] mt-5">შენი YouTube არხი, <span className="text-brand">ციფრებში</span></h1>
             <p className="mt-5 text-lg sm:text-xl text-muted leading-relaxed max-w-xl">
-              იპოვე თემები, რომლებსაც ეძებენ, გააანალიზე კონკურენტები და შეამოწმე ვიდეო ატვირთვამდე. ყველაფერი DG Creator-ის კურსის მეთოდოლოგიით.
+              იპოვე თემები, რომლებსაც ეძებენ, გააანალიზე კონკურენტები და შეამოწმე ვიდეო ატვირთვამდე.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/keywords" className="btn-primary text-lg">დაიწყე კვლევა<Icon name="arrow" className="w-5 h-5" /></Link>
@@ -28,7 +28,7 @@ export default function Home() {
               ))}
             </div>
             <ul className="mt-5 space-y-2 text-[15px]">
-              {["ქულა 30+ = მწვანე შუქი (გაკვ. 2.13)", "5x outlier = ნიშა ცოცხალია", "სათაური ≤ 60 სიმბოლო, keyword წინ"].map((t) => (
+              {["ქულა 30+ = მწვანე შუქი", "50x+ outlier = ნიშა ცოცხალია", "სათაური ≤ 60 სიმბოლო, keyword წინ"].map((t) => (
                 <li key={t} className="flex gap-2"><Icon name="check" className="w-5 h-5 text-good shrink-0" />{t}</li>
               ))}
             </ul>
@@ -54,8 +54,8 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="rounded-[24px] bg-night text-white p-8 sm:p-12 grid md:grid-cols-[1.5fr_1fr] gap-8 items-center">
           <div>
-            <h2 className="font-caps text-3xl">ციფრები, რომლებიც კურსში ისწავლე</h2>
-            <p className="text-[#c9c2b8] mt-3 text-lg leading-relaxed">ყველა შემოწმება მიბმულია კონკრეტულ გაკვეთილზე: 2.13 ნიშის ვალიდაცია, 6.6 სათაურები, 8.12 აღწერა, 9.1 ატვირთვის წინა ჩამონათვალი.</p>
+            <h2 className="font-caps text-3xl">ციფრები, რომლებიც მნიშვნელოვანია</h2>
+            <p className="text-[#c9c2b8] mt-3 text-lg leading-relaxed">ნიშის ვალიდაცია, სათაურები, აღწერა და ატვირთვის წინა ჩამონათვალი: ყველა შემოწმება მწვანე, წითელი ან ნეიტრალური შეფასებით.</p>
           </div>
           <a href="https://dgcreator.pro/" target="_blank" rel="noreferrer" className="btn-primary justify-self-start md:justify-self-end text-lg">DG Creator კურსი<Icon name="arrow" className="w-5 h-5" /></a>
         </div>

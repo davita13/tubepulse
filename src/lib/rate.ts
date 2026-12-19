@@ -3,6 +3,11 @@ export type Tone = "good" | "bad" | "warn" | "neutral";
 export type Rating = { tone: Tone; label: string; rule: string };
 const r = (tone: Tone, label: string, rule: string): Rating => ({ tone, label, rule });
 
+/** A video counts as an outlier at this many times the channel's median views. */
+export const OUTLIER_X = 50;
+/** ...and as a "mega" outlier at this many. */
+export const OUTLIER_MEGA_X = 100;
+
 export const rate = {
   /** (likes+comments)/views in % */
   engagement: (p: number) =>
@@ -13,8 +18,8 @@ export const rate = {
   comments: (p: number) => (p >= 2 ? r("good", "აქტიური", "≥ 2 / 1000 ნახვაზე") : p < 0.5 ? r("bad", "მცირე", "< 0.5 / 1000 ნახვაზე") : r("neutral", "საშუალო", "0.5–2 / 1000 ნახვაზე")),
   /** this video vs channel median (x) */
   vsChannel: (x: number | null) =>
-    x == null ? r("neutral", "", "") : x >= 2 ? r("good", x >= 5 ? "outlier" : "მაღალი", "≥ 2x არხის მედიანაზე (5x = outlier)") : x < 0.5 ? r("bad", "სუსტი", "< 0.5x არხის მედიანაზე") : r("neutral", "ნორმა", "0.5–2x არხის მედიანაზე"),
-  outliers: (n: number) => (n >= 1 ? r("good", "ნიშა ცოცხალია", "მინიმუმ ერთი 5x ვიდეო (2.13 · პუნქტი 6)") : r("neutral", "ჯერ არა", "5x outlier ვიდეო არ ჩანს")),
+    x != null && x >= OUTLIER_X ? r("good", x >= OUTLIER_MEGA_X ? "სუპერ outlier" : "outlier", `≥ ${OUTLIER_X}x არხის მედიანაზე = outlier`) : r("neutral", "", ""),
+  outliers: (n: number) => (n >= 1 ? r("good", "ნიშა ცოცხალია", `მინიმუმ ერთი ${OUTLIER_X}x+ ვიდეო`) : r("neutral", "ჯერ არა", `${OUTLIER_X}x+ outlier ვიდეო არ ჩანს`)),
   cadence: (perWeek: number, daysSince: number | null) =>
     daysSince != null && daysSince > 60 ? r("bad", "გაჩერებულია", "ბოლო ვიდეო 60+ დღის წინ") : perWeek >= 1 ? r("good", "რეგულარული", "≥ 1 ვიდეო კვირაში") : perWeek < 0.25 ? r("bad", "იშვიათი", "< 1 ვიდეო თვეში") : r("neutral", "საშუალო", "1–4 ვიდეო თვეში"),
   /** typical video views as % of subscribers */

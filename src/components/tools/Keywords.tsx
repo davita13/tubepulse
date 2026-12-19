@@ -15,7 +15,7 @@ type Resp = {
 
 function verdict(s: number) {
   if (s >= 60) return { t: "ძლიერი თემა", d: "მოთხოვნა მაღალია, კონკურენცია მართვადი. იმუშავე ამ თემაზე.", c: "text-good" };
-  if (s >= 30) return { t: "მწვანე შუქი", d: "ქულა 30+ (გაკვეთილი 2.13). თემა ღირს, იპოვე საკუთარი კუთხე.", c: "text-brand-deep" };
+  if (s >= 30) return { t: "მწვანე შუქი", d: "ქულა 30+. თემა ღირს, იპოვე საკუთარი კუთხე.", c: "text-brand-deep" };
   return { t: "სუსტი თემა", d: "ან ძალიან ცოტა ეძებს, ან ბაზარს დიდი არხები ფლობენ. სცადე უფრო ვიწრო ფრაზა.", c: "text-bad" };
 }
 
@@ -52,7 +52,7 @@ export default function Keywords() {
           <div className="mt-8 grid gap-6">
             <div className="card overflow-hidden">
               <div className="grid md:grid-cols-3 md:divide-x divide-line">
-                <Headline label="საერთო ქულა" value={r.overall} note={<><b className="text-ink">{band(r.overall).label}</b> · 30+ = მწვანე შუქი (2.13)</>}>
+                <Headline label="საერთო ქულა" value={r.overall} note={<><b className="text-ink">{band(r.overall).label}</b> · 30+ = მწვანე შუქი</>}>
                   <div className="flex items-center gap-4 mt-2">
                     <ScoreRing value={r.overall} label="" size={110} />
                     <div><p className="text-3xl font-bold tabular" style={{ color: band(r.overall).color }}>{band(r.overall).label}</p></div>

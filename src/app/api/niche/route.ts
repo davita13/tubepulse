@@ -1,3 +1,4 @@
+import { OUTLIER_X } from "@/lib/rate";
 import { bad, handle, param } from "@/lib/route";
 import { getChannels, getUploads, getVideos, searchVideoIds, suggestions } from "@/lib/youtube";
 import { median, nicheAuto, scoreKeyword } from "@/lib/analysis";
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
     const top3Share = ranked.slice(0, 3).reduce((s, [, n]) => s + n, 0) / totalViews;
     const topChannels = ranked.slice(0, 10).map(([id]) => channels.get(id)).filter(Boolean) as Channel[];
 
-    // Outlier check on the 8 biggest channels in the niche (5x rule).
+    // Outlier check on the 8 biggest channels in the niche (50x+ rule).
     const checked = await Promise.all(
       topChannels.slice(0, 8).map(async (c) => {
         const ups = c.uploadsPlaylist ? await getUploads(c.uploadsPlaylist, 30) : [];
@@ -42,7 +43,7 @@ export async function GET(req: Request) {
         return { id: c.id, title: c.title, subscribers: c.subscribers, thumbnail: c.thumbnail, median: Math.round(med), best: best ? { id: best.id, title: best.title, views: best.views, ratio: +(best.views / med).toFixed(1) } : null };
       }),
     );
-    const outlierShare = checked.length ? checked.filter((c) => (c.best?.ratio ?? 0) >= 5).length / checked.length : 0;
+    const outlierShare = checked.length ? checked.filter((c) => (c.best?.ratio ?? 0) >= OUTLIER_X).length / checked.length : 0;
 
     const auto = nicheAuto(
       scores.map((s) => s.overall),

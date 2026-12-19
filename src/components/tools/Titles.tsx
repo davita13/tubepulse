@@ -24,7 +24,7 @@ export default function Titles() {
 
   return (
     <>
-      <PageHead kicker="შეფუთვა · გაკვეთილი 6.6" title="სათაურების ლაბორატორია">
+      <PageHead kicker="შეფუთვა" title="სათაურების ლაბორატორია">
         სამი ფორმულა: ბზარი აჩენს კითხვას, რიცხვი და კონკრეტიკა ხდის მას სარწმუნოს, დაპირება და შესრულება კი წყვეტს, დარჩება თუ არა მაყურებელი.
         <SearchForm placeholder="ვიდეოს თემა ან საძიებო ფრაზა" value={q} onChange={setQ} onSubmit={go} button="იდეები" />
       </PageHead>

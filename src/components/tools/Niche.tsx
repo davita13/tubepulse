@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { KeywordReport, NicheAuto } from "@/lib/analysis";
+import { OUTLIER_MEGA_X, OUTLIER_X } from "@/lib/rate";
 import { Badge, ErrorBox, Loading, PageHead, REGIONS, RegionSelect, Section, scoreColor, useApi, useOnLoad, syncUrl } from "../ui";
 import { fmt } from "../format";
 import Icon from "../Icon";
@@ -20,7 +21,7 @@ const ITEMS: Item[] = [
   { n: 3, key: "market", title: "TAM / SAM / SOM", how: "ტოპ 10 არხის ზომა: 50K–1M დიაპაზონი ჯანსაღია.", auto: "market" },
   { n: 4, key: "demand", title: "ძიების მოცულობა", how: "ტოპ თემების 70%+ ქულით 30+ და 100K+ ნახვიანი ვიდეოები.", auto: "demand" },
   { n: 5, key: "landscape", title: "ტოპ 10 არხის აუდიტი", how: "ტოპ 3 არხი ნახვების 80%+-ს ხომ არ იღებს?", auto: "landscape" },
-  { n: 6, key: "outliers", title: "Outlier მტკიცებულება ★", how: "არხების 50%+-ს აქვს 5x+ outlier ვიდეო.", auto: "outliers" },
+  { n: 6, key: "outliers", title: "Outlier მტკიცებულება ★", how: "ტოპ არხების 25%+-ს აქვს 50x+ outlier ვიდეო.", auto: "outliers" },
   { n: 7, key: "avatar", title: "აუდიტორიის ავატარი + JTBD", how: "5 კონკრეტული წინადადებით აღწერ მაყურებელს?" },
   { n: 8, key: "money", title: "შემოსავლის სამკუთხედი", how: "AdSense, სპონსორები, პროდუქტი: 3-დან 2+ ცხადია?" },
   { n: 9, key: "format", title: "ფორმატი × პიროვნება", how: "შეგიძლია ამ ფორმატის რეალურად წარმოება?" },
@@ -53,7 +54,7 @@ export default function Niche() {
 
   return (
     <>
-      <PageHead kicker="გაკვეთილი 2.13" title="ნიშის ვალიდატორი">
+      <PageHead kicker="ნიშის შეფასება" title="ნიშის ვალიდატორი">
         შეამოწმე ნიშა ციფრებით, არა ინტუიციით. ჩაწერე ნიშის 1–5 მთავარი თემა (თითო ხაზზე). 4 პუნქტს YouTube-ის მონაცემებით ავტომატურად შევაფასებთ, დანარჩენ 6-ს შენ შეაფასებ.
         <form onSubmit={(e) => { e.preventDefault(); go(); }} className="mt-6 grid sm:grid-cols-[1fr_auto] gap-3 max-w-3xl">
           <textarea className="input min-h-[120px]" value={topics} onChange={(e) => setTopics(e.target.value)} placeholder={"youtube არხის გახსნა\nვიდეოს მონტაჟი ტელეფონით\nyoutube მონეტიზაცია"} aria-label="თემები" />
@@ -76,7 +77,7 @@ export default function Niche() {
                     {data.topics.map((t) => (
                       <div key={t.topic} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_repeat(3,90px)] gap-3 items-center rounded-xl border border-line p-3">
                         <Link href={`/keywords?q=${encodeURIComponent(t.topic)}`} className="font-semibold hover:text-brand-deep">{t.topic}</Link>
-                        <span className="text-right"><span className="block text-2xl font-bold tabular" style={{ color: scoreColor(t.overall) }}>{t.overall}</span><Badge rating={t.overall >= 60 ? { tone: "good", label: "ძლიერი", rule: "ქულა ≥ 60" } : t.overall >= 30 ? { tone: "good", label: "მწვანე შუქი", rule: "30+ = მწვანე შუქი (გაკვეთილი 2.13)" } : { tone: "bad", label: "ფრთხილად", rule: "ქულა < 30" }} /></span>
+                        <span className="text-right"><span className="block text-2xl font-bold tabular" style={{ color: scoreColor(t.overall) }}>{t.overall}</span><Badge rating={t.overall >= 60 ? { tone: "good", label: "ძლიერი", rule: "ქულა ≥ 60" } : t.overall >= 30 ? { tone: "good", label: "მწვანე შუქი", rule: "ქულა 30+ = მწვანე შუქი" } : { tone: "bad", label: "ფრთხილად", rule: "ქულა < 30" }} /></span>
                         <span className="hidden sm:block text-sm text-muted">მოთხ. {t.demand}</span>
                         <span className="hidden sm:block text-sm text-muted">კონკ. {t.competition}</span>
                       </div>
@@ -93,7 +94,7 @@ export default function Niche() {
                           <Link href={`/channel?q=${c.id}`} className="font-semibold hover:text-brand-deep">{c.title}</Link>
                           <p className="text-sm text-muted truncate">{fmt(c.subscribers)} გამომწერი · მედიანა {fmt(c.median)}{c.best && <> · საუკეთესო: <a className="hover:text-brand-deep" href={`https://www.youtube.com/watch?v=${c.best.id}`} target="_blank" rel="noreferrer">{c.best.title}</a></>}</p>
                         </div>
-                        {c.best && <span className={`rounded-full px-3 py-1 text-sm font-bold tabular ${c.best.ratio >= 5 ? "bg-green-600 text-white" : c.best.ratio >= 2 ? "bg-green-100 text-good" : "bg-paper text-muted border border-line"}`} title="საუკეთესო ვიდეო / არხის მედიანა">{c.best.ratio >= 5 && "✓ "}{c.best.ratio}x</span>}
+                        {c.best && <span className={`rounded-full px-3 py-1 text-sm font-bold tabular ${c.best.ratio >= OUTLIER_MEGA_X ? "bg-green-700 text-white" : c.best.ratio >= OUTLIER_X ? "bg-green-600 text-white" : "bg-paper text-muted border border-line"}`} title={`საუკეთესო ვიდეო / არხის მედიანა: ≥ ${OUTLIER_X}x = outlier`}>{c.best.ratio >= OUTLIER_X && "✓ "}{c.best.ratio}x</span>}
                       </li>
                     ))}
                   </ul>

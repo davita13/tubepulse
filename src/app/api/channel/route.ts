@@ -1,3 +1,4 @@
+import { OUTLIER_X } from "@/lib/rate";
 import { bad, handle, param } from "@/lib/route";
 import { getUploads, resolveChannel } from "@/lib/youtube";
 import { DAY, engagementRate, median, viewsPerDay, withOutlierScore } from "@/lib/analysis";
@@ -52,7 +53,7 @@ export async function GET(req: Request) {
         engagement: +median(uploads.map(engagementRate)).toFixed(2),
         uploadsPerWeek: +perWeek.toFixed(1),
         daysSinceLast: dates[0] ? Math.floor((Date.now() - dates[0]) / DAY) : null,
-        outliers5x: videos.filter((v) => v.outlier >= 5).length,
+        outliers: videos.filter((v) => v.outlier >= OUTLIER_X).length,
         viewsPerSub: channel.subscribers ? +(median(uploads.map((v) => v.views)) / channel.subscribers * 100).toFixed(1) : null,
         weekday: weekday.map((count, i) => ({ day: i, count, avgViews: count ? Math.round(weekdayViews[i] / count) : 0 })),
         topTags: [...tagCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([tag, count]) => ({ tag, count })),
