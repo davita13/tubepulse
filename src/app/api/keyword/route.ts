@@ -6,13 +6,15 @@ export async function GET(req: Request) {
   return handle(async () => {
     const q = param(req, "q", 100);
     if (!q) bad("ჩაწერეთ საკვანძო სიტყვა.");
-    const region = param(req, "region", 2) || undefined;
+    const rawRegion = param(req, "region", 3);
+    const isGlobal = rawRegion === "ALL";
+    const region = isGlobal ? undefined : rawRegion || undefined;
     const lang = param(req, "lang", 5) || undefined;
 
     const [{ ids, totalResults }, sugg, sugg2] = await Promise.all([
-      searchVideoIds(q, { regionCode: region, relevanceLanguage: lang, max: 25 }),
-      suggestions(q, lang || "ka", region || "GE"),
-      suggestions(q + " ", lang || "ka", region || "GE"),
+      searchVideoIds(q, { regionCode: region, relevanceLanguage: isGlobal ? undefined : lang, max: 25 }),
+      suggestions(q, lang || "ka", region || (isGlobal ? "US" : "GE")),
+      suggestions(q + " ", lang || "ka", region || (isGlobal ? "US" : "GE")),
     ]);
     const videos = await getVideos(ids);
     const channels = new Map((await getChannels(videos.map((v) => v.channelId))).map((c) => [c.id, c]));

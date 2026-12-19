@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { KeywordReport } from "@/lib/analysis";
-import { Bar, BandScale, CopyButton, ErrorBox, Group, Headline, Legend, LevelPill, Loading, PageHead, REGIONS, RegionSelect, ScoreRing, SearchForm, Stat, Tabs, VideoThumb, band, toneText, useApi, useOnLoad, syncUrl } from "../ui";
+import { Bar, BandScale, CopyButton, ErrorBox, Group, Headline, Legend, LevelPill, Loading, PageHead, REGIONS_GLOBAL, RegionSelect, ScoreRing, SearchForm, Stat, Tabs, VideoThumb, band, toneText, useApi, useOnLoad, syncUrl } from "../ui";
 import { rate } from "@/lib/rate";
 import { ago, dur, fmt } from "../format";
 
@@ -27,7 +27,7 @@ export default function Keywords() {
   const go = (kw: string, reg = region) => {
     setQ(kw);
     syncUrl({ q: kw, region: reg });
-    const lang = REGIONS.find((r) => r.code === reg)?.lang ?? "ka";
+    const lang = REGIONS_GLOBAL.find((r) => r.code === reg)?.lang ?? "ka";
     run(`/api/keyword?q=${encodeURIComponent(kw)}&region=${reg}&lang=${lang}`);
   };
   useOnLoad((p) => {
@@ -43,7 +43,7 @@ export default function Keywords() {
     <>
       <PageHead kicker="კვლევა" title="საკვანძო სიტყვების კვლევა">
         ჩაწერე თემა ისე, როგორც მაყურებელი ეძებს. მიიღებ მოთხოვნის, კონკურენციის და საერთო ქულას, დაკავშირებულ ძიებებს და ტოპ ვიდეოების ტეგებს.
-        <SearchForm placeholder="მაგ: youtube არხის გახსნა" value={q} onChange={setQ} onSubmit={(s) => go(s)} loading={loading} extra={<RegionSelect value={region} onChange={setRegion} />} />
+        <SearchForm placeholder="მაგ: youtube არხის გახსნა" value={q} onChange={setQ} onSubmit={(s) => go(s)} loading={loading} extra={<RegionSelect global value={region} onChange={setRegion} />} />
       </PageHead>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {error && <ErrorBox message={error} />}

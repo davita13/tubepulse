@@ -249,10 +249,13 @@ export const REGIONS = [
   { code: "RU", label: "რუსეთი", lang: "ru" },
 ];
 
-export function RegionSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+/** Search regions plus "all countries" (no regionCode sent to YouTube, English suggestions). */
+export const REGIONS_GLOBAL = [{ code: "ALL", label: "გლობალი (ყველა ქვეყანა)", lang: "en" }, ...REGIONS];
+
+export function RegionSelect({ value, onChange, global = false }: { value: string; onChange: (v: string) => void; global?: boolean }) {
   return (
-    <select className="input sm:!w-48" value={value} onChange={(e) => onChange(e.target.value)} aria-label="ქვეყანა">
-      {REGIONS.map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
+    <select className="input sm:!w-56" value={value} onChange={(e) => onChange(e.target.value)} aria-label="ქვეყანა">
+      {(global ? REGIONS_GLOBAL : REGIONS).map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
     </select>
   );
 }

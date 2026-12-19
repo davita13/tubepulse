@@ -8,14 +8,16 @@ export async function GET(req: Request) {
   return handle(async () => {
     const topics = param(req, "topics", 400).split(/[,\n]/).map((s) => s.trim()).filter(Boolean).slice(0, 5);
     if (!topics.length) bad("ჩაწერეთ მინიმუმ ერთი თემა.");
-    const region = param(req, "region", 2) || undefined;
+    const rawRegion = param(req, "region", 3);
+    const isGlobal = rawRegion === "ALL";
+    const region = isGlobal ? undefined : rawRegion || undefined;
     const lang = param(req, "lang", 5) || undefined;
 
     const perTopic = await Promise.all(
       topics.map(async (t) => {
         const [{ ids, totalResults }, sugg] = await Promise.all([
-          searchVideoIds(t, { regionCode: region, relevanceLanguage: lang, max: 20 }),
-          suggestions(t, lang || "ka", region || "GE"),
+          searchVideoIds(t, { regionCode: region, relevanceLanguage: isGlobal ? undefined : lang, max: 20 }),
+          suggestions(t, lang || "ka", region || (isGlobal ? "US" : "GE")),
         ]);
         const videos = await getVideos(ids);
         return { topic: t, videos, totalResults, sugg: sugg.length };

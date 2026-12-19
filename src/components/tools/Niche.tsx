@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { KeywordReport, NicheAuto } from "@/lib/analysis";
 import { OUTLIER_MEGA_X, OUTLIER_X } from "@/lib/rate";
-import { Badge, ErrorBox, Loading, PageHead, REGIONS, RegionSelect, Section, scoreColor, useApi, useOnLoad, syncUrl } from "../ui";
+import { Badge, ErrorBox, Loading, PageHead, REGIONS_GLOBAL, RegionSelect, Section, scoreColor, useApi, useOnLoad, syncUrl } from "../ui";
 import { fmt } from "../format";
 import Icon from "../Icon";
 
@@ -37,7 +37,7 @@ export default function Niche() {
     const list = t.split(/[,\n]/).map((s) => s.trim()).filter(Boolean).slice(0, 5).join(",");
     if (!list) return;
     syncUrl({ topics: list, region: reg });
-    const lang = REGIONS.find((r) => r.code === reg)?.lang ?? "ka";
+    const lang = REGIONS_GLOBAL.find((r) => r.code === reg)?.lang ?? "ka";
     run(`/api/niche?topics=${encodeURIComponent(list)}&region=${reg}&lang=${lang}`);
   };
   useOnLoad((p) => {
@@ -59,7 +59,7 @@ export default function Niche() {
         <form onSubmit={(e) => { e.preventDefault(); go(); }} className="mt-6 grid sm:grid-cols-[1fr_auto] gap-3 max-w-3xl">
           <textarea className="input min-h-[120px]" value={topics} onChange={(e) => setTopics(e.target.value)} placeholder={"youtube არხის გახსნა\nვიდეოს მონტაჟი ტელეფონით\nyoutube მონეტიზაცია"} aria-label="თემები" />
           <div className="grid gap-3 content-start">
-            <RegionSelect value={region} onChange={setRegion} />
+            <RegionSelect global value={region} onChange={setRegion} />
             <button className="btn-primary" disabled={loading}>{loading ? "მოწმდება…" : "შემოწმება"}<Icon name="arrow" className="w-4 h-4" /></button>
           </div>
         </form>
