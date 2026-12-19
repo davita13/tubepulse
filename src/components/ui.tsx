@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Icon from "./Icon";
+import { rate, type Rating, type Tone } from "@/lib/rate";
 
 export function PageHead({ kicker, title, children }: { kicker: string; title: string; children?: ReactNode }) {
   return (
@@ -58,12 +59,65 @@ export function Loading() {
   );
 }
 
-export function Stat({ label, value, hint, accent }: { label: string; value: ReactNode; hint?: ReactNode; accent?: boolean }) {
+const TONE: Record<Tone, { bar: string; bg: string; text: string; chip: string; icon: "check" | "x" | "warn" | null }> = {
+  good: { bar: "#15803d", bg: "!bg-green-50/70 !border-green-200", text: "text-good", chip: "bg-green-100 text-good", icon: "check" },
+  bad: { bar: "#b91c1c", bg: "!bg-red-50/70 !border-red-200", text: "text-bad", chip: "bg-red-100 text-bad", icon: "x" },
+  warn: { bar: "#b45309", bg: "!bg-amber-50/70 !border-amber-200", text: "text-warn", chip: "bg-amber-100 text-warn", icon: "warn" },
+  neutral: { bar: "#d9d3c8", bg: "", text: "text-ink", chip: "bg-paper text-muted border border-line", icon: null },
+};
+export const toneText = (t: Tone) => (t === "neutral" ? "" : TONE[t].text);
+export const toneBar = (t: Tone) => TONE[t].bar;
+
+/** Pill with icon + word, so meaning never depends on color alone. */
+export function Badge({ rating }: { rating: Rating }) {
+  if (!rating.label) return null;
+  const t = TONE[rating.tone];
   return (
-    <div className={`card p-5 ${accent ? "!bg-brand-soft !border-brand-tint/70" : ""}`}>
-      <p className="text-sm text-muted">{label}</p>
-      <p className="text-2xl sm:text-3xl font-bold mt-1 tabular">{value}</p>
-      {hint && <p className="text-[13px] text-muted mt-1 leading-snug">{hint}</p>}
+    <span title={rating.rule} className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${t.chip}`}>
+      {t.icon && <Icon name={t.icon} className="w-3.5 h-3.5" />}{rating.label}
+    </span>
+  );
+}
+
+/** Change vs previous period as a small colored arrow pill. */
+export function Trend({ now, before }: { now: number; before: number }) {
+  if (!before) return null;
+  const c = (now - before) / before, rt = rate.change(now, before), t = TONE[rt.tone];
+  const flat = rt.tone === "neutral";
+  return (
+    <span className="inline-flex items-center gap-1.5 flex-wrap">
+      <span title={rt.rule} className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-bold tabular ${t.chip}`}>{flat ? "→" : c > 0 ? "▲" : "▼"} {Math.abs(c * 100).toFixed(0)}%</span>
+      <span className="text-muted">წინა პერიოდთან</span>
+    </span>
+  );
+}
+
+export function Legend() {
+  return (
+    <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">
+      <Badge rating={{ tone: "good", label: "კარგი", rule: "" }} />
+      <Badge rating={{ tone: "bad", label: "გასაუმჯობესებელი", rule: "" }} />
+      <Badge rating={{ tone: "neutral", label: "ნეიტრალური", rule: "" }} />
+      <span>ზღვრები სახელმძღვანელოა, არა YouTube-ის ოფიციალური წესი (მიუთითე კურსორი ბეჯზე).</span>
+    </p>
+  );
+}
+
+export function Stat({ label, value, hint, accent, rating, meter }: {
+  label: string; value: ReactNode; hint?: ReactNode; accent?: boolean; rating?: Rating; meter?: { value: number; max: number };
+}) {
+  const t = rating ? TONE[rating.tone] : null;
+  const tinted = t && rating!.tone !== "neutral";
+  return (
+    <div className={`card p-5 relative overflow-hidden ${tinted ? t.bg : accent ? "!bg-brand-soft !border-brand-tint/70" : ""}`}>
+      {t && <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: t.bar }} />}
+      <div className="flex items-start justify-between gap-2 min-h-[22px]">
+        <p className="text-sm text-muted">{label}</p>
+        {rating && <Badge rating={rating} />}
+      </div>
+      <p className={`text-2xl sm:text-3xl font-bold mt-1 tabular ${tinted ? t.text : ""}`}>{value}</p>
+      {meter && <div className="mt-2"><Bar value={meter.value} max={meter.max} color={t ? t.bar : undefined} /></div>}
+      {hint && <p className="text-[13px] text-muted mt-1.5 leading-snug">{hint}</p>}
     </div>
   );
 }

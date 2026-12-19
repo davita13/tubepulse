@@ -2,7 +2,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { KeywordReport } from "@/lib/analysis";
-import { Bar, CopyButton, ErrorBox, Loading, PageHead, REGIONS, RegionSelect, ScoreRing, SearchForm, Section, Stat, VideoThumb, useApi, useOnLoad, syncUrl } from "../ui";
+import { Bar, CopyButton, ErrorBox, Legend, Loading, PageHead, REGIONS, RegionSelect, ScoreRing, SearchForm, Section, Stat, VideoThumb, toneText, useApi, useOnLoad, syncUrl } from "../ui";
+import { rate } from "@/lib/rate";
 import { ago, dur, fmt } from "../format";
 
 type Resp = {
@@ -65,10 +66,11 @@ export default function Keywords() {
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <Stat label="ნახვები (მედიანა, ტოპ 20)" value={fmt(r.medianViews)} hint={`${fmt(r.medianViewsPerDay)} ნახვა დღეში`} />
-              <Stat label="ტოპ არხების ზომა (მედიანა)" value={fmt(r.medianSubs)} hint="გამომწერი" />
-              <Stat label="პატარა არხების გამარჯვება" value={`${r.smallChannelWins}/20`} hint="< 100K გამომწერით, საშუალოზე მეტი ნახვით" accent={r.smallChannelWins >= 3} />
+              <Stat label="ტოპ არხების ზომა (მედიანა)" value={fmt(r.medianSubs)} rating={rate.competitors(r.medianSubs)} hint="გამომწერი" />
+              <Stat label="პატარა არხების გამარჯვება" value={`${r.smallChannelWins}/20`} hint="< 100K გამომწერით, საშუალოზე მეტი ნახვით" rating={rate.smallWins(r.smallChannelWins)} meter={{ value: r.smallChannelWins, max: 10 }} />
               <Stat label="ზუსტი ფრაზა სათაურში" value={`${r.titleMatchShare}%`} hint={`ახალი ვიდეოები (< 1 წელი): ${r.freshShare}%`} />
             </div>
+            <Legend />
             <div className="grid lg:grid-cols-2 gap-6">
               <Section title="დაკავშირებული ძიებები" right={data.related.length ? <CopyButton text={data.related.join("\n")} /> : null}>
                 {data.related.length ? (
@@ -99,7 +101,7 @@ export default function Keywords() {
                     <div className="min-w-0 flex-1">
                       <a href={`https://www.youtube.com/watch?v=${x.id}`} target="_blank" rel="noreferrer" className="font-semibold leading-snug line-clamp-2 hover:text-brand-deep">{x.title}</a>
                       <Link href={`/channel?q=${x.channelId}`} className="text-sm text-muted hover:text-brand-deep">{x.channelTitle} · {fmt(x.subscribers)} გამომწერი</Link>
-                      <p className="text-sm text-muted mt-1 tabular">{fmt(x.views)} ნახვა · {fmt(x.viewsPerDay)}/დღე · {ago(x.publishedAt)} · ჩართულობა {x.engagement}%</p>
+                      <p className="text-sm text-muted mt-1 tabular">{fmt(x.views)} ნახვა · {fmt(x.viewsPerDay)}/დღე · {ago(x.publishedAt)} · ჩართულობა <b className={toneText(rate.engagement(x.engagement).tone)}>{x.engagement}%</b></p>
                     </div>
                     <Link href={`/video?q=${x.id}`} className="hidden sm:inline-flex chip hover:border-brand">აუდიტი</Link>
                   </li>

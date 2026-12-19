@@ -1,7 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Bar, CopyButton, ErrorBox, Loading, PageHead, SearchForm, Section, Stat, VideoThumb, useApi, useOnLoad, syncUrl } from "../ui";
+import { Bar, CopyButton, ErrorBox, Legend, Loading, PageHead, SearchForm, Section, Stat, VideoThumb, toneText, useApi, useOnLoad, syncUrl } from "../ui";
+import { rate } from "@/lib/rate";
 import { ago, dur, fmt } from "../format";
 
 type V = { id: string; title: string; thumbnail: string; publishedAt: string; duration: number; views: number; likes: number; comments: number; viewsPerDay: number; engagement: number; outlier: number; tags: string[] };
@@ -57,12 +58,13 @@ export default function ChannelTool() {
               <Stat label="გამომწერები" value={c.hiddenSubscribers ? "დამალულია" : fmt(c.subscribers)} />
               <Stat label="ნახვები სულ" value={fmt(c.views)} hint={`${fmt(c.videoCount)} ვიდეო`} />
               <Stat label="ნახვები ვიდეოზე (მედიანა)" value={fmt(s.medianViews)} hint={`საშუალო ${fmt(s.avgViews)} · ბოლო ${s.analysed} ვიდეო`} />
-              <Stat label="5x outlier ვიდეოები" value={s.outliers5x} hint="საშუალოზე 5-ჯერ მეტი ნახვა (2.13 · პუნქტი 6)" accent={s.outliers5x > 0} />
-              <Stat label="ატვირთვის სიხშირე" value={`${s.uploadsPerWeek}/კვ.`} hint={s.daysSinceLast !== null ? `ბოლო ვიდეო ${s.daysSinceLast} დღის წინ` : undefined} />
-              <Stat label="ჩართულობა (მედიანა)" value={`${s.engagement}%`} hint="(მოწონება + კომენტარი) / ნახვა" />
+              <Stat label="5x outlier ვიდეოები" value={s.outliers5x} hint="საშუალოზე 5-ჯერ მეტი ნახვა (2.13 · პუნქტი 6)" rating={rate.outliers(s.outliers5x)} />
+              <Stat label="ატვირთვის სიხშირე" value={`${s.uploadsPerWeek}/კვ.`} rating={rate.cadence(s.uploadsPerWeek, s.daysSinceLast)} meter={{ value: s.uploadsPerWeek, max: 3 }} hint={s.daysSinceLast !== null ? `ბოლო ვიდეო ${s.daysSinceLast} დღის წინ` : undefined} />
+              <Stat label="ჩართულობა (მედიანა)" value={`${s.engagement}%`} rating={rate.engagement(s.engagement)} meter={{ value: s.engagement, max: 8 }} hint="(მოწონება + კომენტარი) / ნახვა" />
               <Stat label="გრძელი vs Shorts" value={`${s.longCount} / ${s.shortsCount}`} hint={`მედიანა: ${fmt(s.medianLong)} / ${fmt(s.medianShorts)}`} />
-              <Stat label="ნახვა / გამომწერი" value={s.viewsPerSub !== null ? `${s.viewsPerSub}%` : "—"} hint="რამდენ % აღწევს ტიპური ვიდეო" />
+              <Stat label="ნახვა / გამომწერი" value={s.viewsPerSub !== null ? `${s.viewsPerSub}%` : "—"} rating={rate.reach(s.viewsPerSub)} meter={s.viewsPerSub !== null ? { value: s.viewsPerSub, max: 50 } : undefined} hint="რამდენ % აღწევს ტიპური ვიდეო" />
             </div>
+            <Legend />
             <div className="grid lg:grid-cols-2 gap-6">
               <Section title="რომელ დღეს ტვირთავს">
                 <div className="grid gap-2">
@@ -90,9 +92,9 @@ export default function ChannelTool() {
                     <VideoThumb id={x.id} src={x.thumbnail} title={x.title} duration={dur(x.duration)} />
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold leading-snug line-clamp-2">{x.title}</p>
-                      <p className="text-sm text-muted mt-1 tabular">{fmt(x.views)} ნახვა · {fmt(x.viewsPerDay)}/დღე · {ago(x.publishedAt)} · ჩართულობა {x.engagement}%</p>
+                      <p className="text-sm text-muted mt-1 tabular">{fmt(x.views)} ნახვა · {fmt(x.viewsPerDay)}/დღე · {ago(x.publishedAt)} · ჩართულობა <b className={toneText(rate.engagement(x.engagement).tone)}>{x.engagement}%</b></p>
                     </div>
-                    <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold tabular ${x.outlier >= 5 ? "bg-brand text-white" : x.outlier >= 2 ? "bg-brand-soft text-brand-deep" : "bg-paper text-muted"}`} title="ნახვები / არხის მედიანა">{x.outlier}x</span>
+                    <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold tabular ${x.outlier >= 5 ? "bg-green-600 text-white" : x.outlier >= 2 ? "bg-green-100 text-good" : x.outlier < 0.5 ? "bg-red-100 text-bad" : "bg-paper text-muted border border-line"}`} title="ნახვები / არხის მედიანა: ≥ 5x outlier, ≥ 2x კარგი, < 0.5x სუსტი">{x.outlier >= 5 && "✓ "}{x.outlier}x</span>
                     <Link href={`/video?q=${x.id}`} className="hidden sm:inline-flex chip hover:border-brand">აუდიტი</Link>
                   </li>
                 ))}

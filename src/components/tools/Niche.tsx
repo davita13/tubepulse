@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { KeywordReport, NicheAuto } from "@/lib/analysis";
-import { ErrorBox, Loading, PageHead, REGIONS, RegionSelect, Section, scoreColor, useApi, useOnLoad, syncUrl } from "../ui";
+import { Badge, ErrorBox, Loading, PageHead, REGIONS, RegionSelect, Section, scoreColor, useApi, useOnLoad, syncUrl } from "../ui";
 import { fmt } from "../format";
 import Icon from "../Icon";
 
@@ -76,7 +76,7 @@ export default function Niche() {
                     {data.topics.map((t) => (
                       <div key={t.topic} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_repeat(3,90px)] gap-3 items-center rounded-xl border border-line p-3">
                         <Link href={`/keywords?q=${encodeURIComponent(t.topic)}`} className="font-semibold hover:text-brand-deep">{t.topic}</Link>
-                        <span className="text-2xl font-bold tabular text-right" style={{ color: scoreColor(t.overall) }}>{t.overall}</span>
+                        <span className="text-right"><span className="block text-2xl font-bold tabular" style={{ color: scoreColor(t.overall) }}>{t.overall}</span><Badge rating={t.overall >= 60 ? { tone: "good", label: "ძლიერი", rule: "ქულა ≥ 60" } : t.overall >= 30 ? { tone: "good", label: "მწვანე შუქი", rule: "30+ = მწვანე შუქი (გაკვეთილი 2.13)" } : { tone: "bad", label: "ფრთხილად", rule: "ქულა < 30" }} /></span>
                         <span className="hidden sm:block text-sm text-muted">მოთხ. {t.demand}</span>
                         <span className="hidden sm:block text-sm text-muted">კონკ. {t.competition}</span>
                       </div>
@@ -93,7 +93,7 @@ export default function Niche() {
                           <Link href={`/channel?q=${c.id}`} className="font-semibold hover:text-brand-deep">{c.title}</Link>
                           <p className="text-sm text-muted truncate">{fmt(c.subscribers)} გამომწერი · მედიანა {fmt(c.median)}{c.best && <> · საუკეთესო: <a className="hover:text-brand-deep" href={`https://www.youtube.com/watch?v=${c.best.id}`} target="_blank" rel="noreferrer">{c.best.title}</a></>}</p>
                         </div>
-                        {c.best && <span className={`rounded-full px-3 py-1 text-sm font-bold tabular ${c.best.ratio >= 5 ? "bg-brand text-white" : "bg-paper text-muted"}`}>{c.best.ratio}x</span>}
+                        {c.best && <span className={`rounded-full px-3 py-1 text-sm font-bold tabular ${c.best.ratio >= 5 ? "bg-green-600 text-white" : c.best.ratio >= 2 ? "bg-green-100 text-good" : "bg-paper text-muted border border-line"}`} title="საუკეთესო ვიდეო / არხის მედიანა">{c.best.ratio >= 5 && "✓ "}{c.best.ratio}x</span>}
                       </li>
                     ))}
                   </ul>

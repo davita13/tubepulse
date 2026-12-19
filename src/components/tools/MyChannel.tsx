@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Icon from "../Icon";
-import { Bar, ErrorBox, Loading, PageHead, Section, Stat } from "../ui";
+import { Badge, Bar, ErrorBox, Legend, Loading, PageHead, Section, Stat, Trend, toneText } from "../ui";
+import { rate } from "@/lib/rate";
 import { dur, fmt } from "../format";
 import LineChart from "./LineChart";
 
@@ -48,13 +49,6 @@ async function getJson<T>(url: string): Promise<T> {
   const j = await r.json();
   if (!r.ok) throw new Error(j.error ?? "შეცდომა");
   return j as T;
-}
-
-function Change({ now, before }: { now: number; before: number }) {
-  if (!before) return null;
-  const c = (now - before) / before;
-  const up = c >= 0;
-  return <span className={up ? "text-good" : "text-bad"}>{up ? "▲" : "▼"} {Math.abs(c * 100).toFixed(0)}% <span className="text-muted">წინა პერიოდთან</span></span>;
 }
 
 export default function MyChannel() {
@@ -161,12 +155,13 @@ function Dashboard({ ov, reach, niche, setNiche, openVideo, vidLoading }: {
   return (
     <div className="mt-6 grid grid-cols-1 gap-6 [&>*]:min-w-0">
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <Stat label="ნახვები" value={fmt(n(t.views))} hint={<Change now={n(t.views)} before={n(p.views)} />} accent />
-        <Stat label="ყურების დრო (სთ)" value={fmt(Math.round(n(t.estimatedMinutesWatched) / 60))} hint={<Change now={n(t.estimatedMinutesWatched)} before={n(p.estimatedMinutesWatched)} />} />
-        <Stat label="AVD (საშ. ყურება)" value={dur(Math.round(n(t.averageViewDuration)))} hint={<Change now={n(t.averageViewDuration)} before={n(p.averageViewDuration)} />} />
-        <Stat label="AVP (% ვიდეოდან)" value={`${n(t.averageViewPercentage).toFixed(1)}%`} hint={<Change now={n(t.averageViewPercentage)} before={n(p.averageViewPercentage)} />} />
-        <Stat label="წმინდა გამომწერები" value={`${net >= 0 ? "+" : ""}${fmt(net)}`} hint={<Change now={net} before={netPrev} />} />
+        <Stat label="ნახვები" value={fmt(n(t.views))} rating={rate.change(n(t.views), n(p.views))} hint={<Trend now={n(t.views)} before={n(p.views)} />} />
+        <Stat label="ყურების დრო (სთ)" value={fmt(Math.round(n(t.estimatedMinutesWatched) / 60))} rating={rate.change(n(t.estimatedMinutesWatched), n(p.estimatedMinutesWatched))} hint={<Trend now={n(t.estimatedMinutesWatched)} before={n(p.estimatedMinutesWatched)} />} />
+        <Stat label="AVD (საშ. ყურება)" value={dur(Math.round(n(t.averageViewDuration)))} rating={rate.change(n(t.averageViewDuration), n(p.averageViewDuration))} hint={<Trend now={n(t.averageViewDuration)} before={n(p.averageViewDuration)} />} />
+        <Stat label="AVP (% ვიდეოდან)" value={`${n(t.averageViewPercentage).toFixed(1)}%`} rating={rate.avp(n(t.averageViewPercentage))} meter={{ value: n(t.averageViewPercentage), max: 100 }} hint={<Trend now={n(t.averageViewPercentage)} before={n(p.averageViewPercentage)} />} />
+        <Stat label="წმინდა გამომწერები" value={`${net >= 0 ? "+" : ""}${fmt(net)}`} rating={rate.net(net)} hint={<Trend now={net} before={netPrev} />} />
       </div>
+      <Legend />
 
       <Section title="ნახვები დღეების მიხედვით">
         <LineChart ariaLabel="ნახვები დღეების მიხედვით" fmtY={(v) => fmt(Math.round(v))}
@@ -209,7 +204,7 @@ function Dashboard({ ov, reach, niche, setNiche, openVideo, vidLoading }: {
                   {ctr != null && <div className="absolute -top-1 w-1.5 h-5 rounded bg-ink" style={{ left: `calc(${Math.min(1, ctr / 0.12) * 100}% - 3px)` }} title={pct(ctr)} />}
                 </div>
                 <div className="flex justify-between text-xs text-muted mt-1 tabular"><span>0%</span><span>6%</span><span>12%</span></div>
-                {ctrVerdict && <p className={`mt-3 text-[15px] font-semibold ${ctrVerdict.c}`}>{ctrVerdict.t}</p>}
+                {ctrVerdict && <p className={`mt-3 text-[15px] font-semibold ${ctrVerdict.c} flex flex-wrap items-center gap-2`}><Badge rating={rate.ctr(ctr, lo, hi)} />{ctrVerdict.t}</p>}
               </div>
               {reach.daily.length > 1 && <div className="mt-4"><LineChart ariaLabel="CTR დღეების მიხედვით" height={160} fmtY={(v) => pct(v)} data={reach.daily.map((d, i) => ({ x: i, y: d.ctr, label: day(d.date) }))} /></div>}
             </>
@@ -236,8 +231,8 @@ function Dashboard({ ov, reach, niche, setNiche, openVideo, vidLoading }: {
                       <span className="line-clamp-2">{v.title}</span></div></td>
                     <td className="px-2 text-right tabular">{fmt(n(v.views))}</td>
                     <td className="px-2 text-right tabular">{dur(Math.round(n(v.averageViewDuration)))}</td>
-                    <td className="px-2 text-right tabular">{n(v.averageViewPercentage).toFixed(0)}%</td>
-                    <td className="px-2 text-right tabular">{c ? pct(c.ctr) : "—"}</td>
+                    <td className={`px-2 text-right tabular font-semibold ${toneText(rate.avp(n(v.averageViewPercentage)).tone)}`}>{n(v.averageViewPercentage).toFixed(0)}%</td>
+                    <td className={`px-2 text-right tabular font-semibold ${c ? toneText(rate.ctr(c.ctr, lo, hi).tone) : ""}`}>{c ? pct(c.ctr) : "—"}</td>
                     <td className="px-2 text-right tabular">{fmt(n(v.subscribersGained))}</td>
                     <td className="px-2 text-right"><span className="chip !py-1 whitespace-nowrap">{vidLoading === v.id ? "…" : "Retention"}</span></td>
                   </tr>
@@ -275,8 +270,8 @@ function Retention({ v, close }: { v: VideoDetail; close: () => void }) {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5">
         <Stat label="ნახვები" value={fmt(n(v.totals.views))} />
         <Stat label="AVD" value={dur(Math.round(n(v.totals.averageViewDuration)))} hint={`ხანგრძლივობა ${dur(v.video.duration)}`} />
-        <Stat label="AVP" value={`${avp.toFixed(1)}%`} />
-        <Stat label="დარჩა 30 წამზე" value={s30 == null ? "—" : pct(s30, 0)} hint={v.hook.s15 != null ? `15 წამზე: ${pct(v.hook.s15, 0)}` : undefined} accent />
+        <Stat label="AVP" value={`${avp.toFixed(1)}%`} rating={rate.avp(avp)} meter={{ value: avp, max: 100 }} />
+        <Stat label="დარჩა 30 წამზე" value={s30 == null ? "—" : pct(s30, 0)} rating={rate.hook(s30)} meter={s30 == null ? undefined : { value: s30, max: 1 }} hint={v.hook.s15 != null ? `15 წამზე: ${pct(v.hook.s15, 0)}` : undefined} />
       </div>
       <div className="mt-6">
         <p className="text-sm text-muted mb-2">რამდენი % უყურებს ვიდეოს თითოეულ მომენტში (100%-ზე მაღლა = ხელახლა უყურებენ)</p>

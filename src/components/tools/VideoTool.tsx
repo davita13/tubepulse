@@ -2,7 +2,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { Check } from "@/lib/analysis";
-import { CheckRow, CopyButton, ErrorBox, Loading, PageHead, ScoreRing, SearchForm, Section, Stat, useApi, useOnLoad, syncUrl } from "../ui";
+import { CheckRow, CopyButton, ErrorBox, Legend, Loading, PageHead, ScoreRing, SearchForm, Section, Stat, useApi, useOnLoad, syncUrl } from "../ui";
+import { rate } from "@/lib/rate";
 import { ago, dur, fmt } from "../format";
 
 type Resp = {
@@ -50,10 +51,11 @@ export default function VideoTool() {
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <Stat label="ნახვები" value={fmt(v.views)} hint={`${fmt(m.viewsPerDay)} დღეში`} />
-              <Stat label="არხის საშუალოსთან" value={m.vsChannel !== null ? `${m.vsChannel}x` : "—"} hint={`არხის მედიანა: ${fmt(m.channelMedian)}`} accent={(m.vsChannel ?? 0) >= 5} />
-              <Stat label="ჩართულობა" value={`${m.engagement}%`} hint={`მოწონება ${fmt(v.likes)} (${m.likeRate}%)`} />
-              <Stat label="კომენტარები" value={fmt(v.comments)} hint={`${m.commentRate} / 1000 ნახვა`} />
+              <Stat label="არხის საშუალოსთან" value={m.vsChannel !== null ? `${m.vsChannel}x` : "—"} hint={`არხის მედიანა: ${fmt(m.channelMedian)}`} rating={rate.vsChannel(m.vsChannel)} />
+              <Stat label="ჩართულობა" value={`${m.engagement}%`} rating={rate.engagement(m.engagement)} meter={{ value: m.engagement, max: 8 }} hint={`მოწონება ${fmt(v.likes)} (${m.likeRate}%)`} />
+              <Stat label="კომენტარები" value={fmt(v.comments)} rating={rate.comments(m.commentRate)} hint={`${m.commentRate} / 1000 ნახვა`} />
             </div>
+            <Legend />
             <div className="grid lg:grid-cols-[1fr_1.4fr] gap-6 items-start">
               <Section title="SEO ქულა">
                 <div className="flex justify-center"><ScoreRing value={data.audit.score} label="DG ჩამონათვალი" size={150} /></div>
