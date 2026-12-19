@@ -104,7 +104,7 @@ export function Legend() {
 }
 
 export function Stat({ label, value, hint, accent, rating, meter }: {
-  label: string; value: ReactNode; hint?: ReactNode; accent?: boolean; rating?: Rating; meter?: { value: number; max: number };
+  label: ReactNode; value: ReactNode; hint?: ReactNode; accent?: boolean; rating?: Rating; meter?: { value: number; max: number };
 }) {
   const t = rating ? TONE[rating.tone] : null;
   const tinted = t && rating!.tone !== "neutral";

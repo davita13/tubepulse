@@ -5,5 +5,6 @@ export const TOOLS = [
   { href: "/titles", label: "სათაურების ლაბორატორია", short: "სათაურები", desc: "ბზარი, რიცხვი, კონტრასტი: სამი ფორმულა + შემოწმება.", icon: "title" },
   { href: "/niche", label: "ნიშის ვალიდატორი", short: "ნიშა", desc: "10-პუნქტიანი ტესტი ციფრებით, ქულა 20-დან.", icon: "niche" },
   { href: "/my", label: "ჩემი არხი", short: "ჩემი არხი", desc: "Google-ით შესვლა: CTR, retention, AVD და ტრაფიკის წყაროები.", icon: "channel" },
+  { href: "/google-trends", label: "Google Trends", short: "Trends", desc: "საძიებო ინტერესი დროში, მზარდი მოთხოვნები და ტერმინების შემოთავაზება.", icon: "trend" },
   { href: "/trending", label: "ტრენდები", short: "ტრენდები", desc: "რა არის ახლა პოპულარული საქართველოში და მსოფლიოში.", icon: "trend" },
 ] as const;
