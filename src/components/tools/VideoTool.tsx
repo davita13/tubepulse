@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { Check } from "@/lib/analysis";
-import { CheckRow, CopyButton, ErrorBox, Legend, Loading, PageHead, ScoreRing, SearchForm, Section, Stat, useApi, useOnLoad, syncUrl } from "../ui";
+import { BandScale, CheckRow, CopyButton, ErrorBox, Group, Legend, Loading, PageHead, ScoreRing, SearchForm, Stat, Tabs, band, useApi, useOnLoad, syncUrl } from "../ui";
 import { rate } from "@/lib/rate";
 import { ago, dur, fmt } from "../format";
 
@@ -17,6 +17,7 @@ type Resp = {
 export default function VideoTool() {
   const [q, setQ] = useState("");
   const [kw, setKw] = useState("");
+  const [tab, setTab] = useState<"seo" | "tags" | "desc">("seo");
   const { data, error, loading, run } = useApi<Resp>();
   const go = (s: string, k = kw) => { setQ(s); syncUrl({ q: s, kw: k }); run(`/api/video?q=${encodeURIComponent(s)}&kw=${encodeURIComponent(k)}`); };
   useOnLoad((p) => { const s = p.get("q"); const k = p.get("kw") ?? ""; setKw(k); if (s) go(s, k); });
@@ -49,31 +50,51 @@ export default function VideoTool() {
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <Stat label="ნახვები" value={fmt(v.views)} hint={`${fmt(m.viewsPerDay)} დღეში`} />
-              <Stat label="არხის საშუალოსთან" value={m.vsChannel !== null ? `${m.vsChannel}x` : "—"} hint={`არხის მედიანა: ${fmt(m.channelMedian)}`} rating={rate.vsChannel(m.vsChannel)} />
-              <Stat label="ჩართულობა" value={`${m.engagement}%`} rating={rate.engagement(m.engagement)} meter={{ value: m.engagement, max: 8 }} hint={`მოწონება ${fmt(v.likes)} (${m.likeRate}%)`} />
+            <Group title="ნახვები" hint="მიმდინარე შედეგი">
+              <Stat label="ნახვები სულ" value={fmt(v.views)} hint={ago(v.publishedAt)} />
+              <Stat label="ნახვა დღეში" value={fmt(m.viewsPerDay)} />
+              <Stat label="ნახვა საათში (VPH)" value={fmt(Math.round((m.viewsPerDay / 24) * 10) / 10)} hint="ტრენდულობის ინდიკატორი" />
+              <Stat label="Outlier (არხის მედიანასთან)" value={m.vsChannel !== null ? `${m.vsChannel}x` : "—"} hint={`არხის მედიანა: ${fmt(m.channelMedian)}`} rating={rate.vsChannel(m.vsChannel)} />
+            </Group>
+            <Group title="ჩართულობა" cols={3}>
+              <Stat label="ჩართულობა" value={`${m.engagement}%`} rating={rate.engagement(m.engagement)} meter={{ value: m.engagement, max: 8 }} hint="(მოწონება + კომენტარი) / ნახვა" />
+              <Stat label="მოწონებები" value={fmt(v.likes)} rating={rate.likes(m.likeRate)} hint={`${m.likeRate}% ნახვებიდან`} />
               <Stat label="კომენტარები" value={fmt(v.comments)} rating={rate.comments(m.commentRate)} hint={`${m.commentRate} / 1000 ნახვა`} />
-            </div>
+            </Group>
             <Legend />
-            <div className="grid lg:grid-cols-[1fr_1.4fr] gap-6 items-start">
-              <Section title="SEO ქულა">
-                <div className="flex justify-center"><ScoreRing value={data.audit.score} label="DG ჩამონათვალი" size={150} /></div>
-                <p className="text-muted mt-4 text-center">ავტომატურად შემოწმებადი პუნქტები. Thumbnail, hook და end screen თავად გადაამოწმე.</p>
-              </Section>
-              <Section title="შემოწმება">
-                <ul>{data.audit.checks.map((c) => <CheckRow key={c.id} {...c} />)}</ul>
-              </Section>
-            </div>
-            <div className="grid lg:grid-cols-2 gap-6">
-              <Section title={`ტეგები (${v.tags.length})`} right={v.tags.length ? <CopyButton text={v.tags.join(", ")} /> : null}>
-                {v.tags.length ? <div className="flex flex-wrap gap-2">{v.tags.map((t) => <Link key={t} href={`/keywords?q=${encodeURIComponent(t)}`} className="chip hover:border-brand">{t}</Link>)}</div> : <p className="text-muted">ტეგები არ აქვს.</p>}
-              </Section>
-              <Section title="აღწერა" right={<CopyButton text={v.description} />}>
-                <p className="text-sm text-muted mb-2">პირველი 125 სიმბოლო (ჩანს ძიებაში):</p>
-                <p className="rounded-xl bg-brand-soft border border-brand-tint/60 p-3 font-medium">{v.description.slice(0, 125) || "—"}</p>
-                <pre className="mt-3 whitespace-pre-wrap font-sans text-[15px] text-muted max-h-72 overflow-auto">{v.description.slice(125)}</pre>
-              </Section>
+
+            <div className="card px-2 sm:px-4 pb-5">
+              <Tabs value={tab} onChange={setTab} tabs={[
+                { id: "seo", label: "SEO აუდიტი", count: data.audit.checks.length },
+                { id: "tags", label: `ტეგები (${v.tags.length})` },
+                { id: "desc", label: "აღწერა" },
+              ]} />
+              <div className="pt-5 px-2">
+                {tab === "seo" && (
+                  <div className="grid lg:grid-cols-[260px_1fr] gap-8 items-start">
+                    <div>
+                      <div className="flex justify-center"><ScoreRing value={data.audit.score} label="DG ჩამონათვალი" size={150} /></div>
+                      <p className="text-center font-bold mt-2" style={{ color: band(data.audit.score).color }}>{band(data.audit.score).label}</p>
+                      <BandScale value={data.audit.score} />
+                      <p className="text-muted mt-4 text-center text-sm">ავტომატურად შემოწმებადი პუნქტები. Thumbnail, hook და end screen თავად გადაამოწმე.</p>
+                    </div>
+                    <ul>{data.audit.checks.map((c) => <CheckRow key={c.id} {...c} />)}</ul>
+                  </div>
+                )}
+                {tab === "tags" && (
+                  <>
+                    <div className="flex justify-end mb-3">{v.tags.length ? <CopyButton text={v.tags.join(", ")} /> : null}</div>
+                    {v.tags.length ? <div className="flex flex-wrap gap-2">{v.tags.map((t) => <Link key={t} href={`/keywords?q=${encodeURIComponent(t)}`} className="chip hover:border-brand">{t}</Link>)}</div> : <p className="text-muted">ტეგები არ აქვს.</p>}
+                  </>
+                )}
+                {tab === "desc" && (
+                  <>
+                    <div className="flex justify-between items-center mb-2"><p className="text-sm text-muted">პირველი 125 სიმბოლო (ჩანს ძიებაში):</p><CopyButton text={v.description} /></div>
+                    <p className="rounded-xl bg-brand-soft border border-brand-tint/60 p-3 font-medium">{v.description.slice(0, 125) || "—"}</p>
+                    <pre className="mt-3 whitespace-pre-wrap font-sans text-[15px] text-muted max-h-72 overflow-auto">{v.description.slice(125)}</pre>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         )}

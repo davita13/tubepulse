@@ -111,7 +111,7 @@ export function Stat({ label, value, hint, accent, rating, meter }: {
   return (
     <div className={`card p-5 relative overflow-hidden ${tinted ? t.bg : accent ? "!bg-brand-soft !border-brand-tint/70" : ""}`}>
       {t && <span aria-hidden className="absolute inset-x-0 top-0 h-[3px]" style={{ background: t.bar }} />}
-      <div className="flex items-start justify-between gap-2 min-h-[22px]">
+      <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1.5 min-h-[22px]">
         <p className="text-sm text-muted">{label}</p>
         {rating && <Badge rating={rating} />}
       </div>
@@ -122,15 +122,80 @@ export function Stat({ label, value, hint, accent, rating, meter }: {
   );
 }
 
-export function scoreColor(s: number) { return s >= 60 ? "#15803d" : s >= 30 ? "#f15b12" : "#b91c1c"; }
+/** vidIQ-style 5 score bands: red, orange, yellow, lime, green. */
+export const BANDS = [
+  { max: 19, color: "#dc2626", label: "ძალიან დაბალი" },
+  { max: 39, color: "#ea7a10", label: "დაბალი" },
+  { max: 59, color: "#d4a20a", label: "საშუალო" },
+  { max: 79, color: "#65a30d", label: "მაღალი" },
+  { max: 100, color: "#15803d", label: "ძალიან მაღალი" },
+];
+export function band(v: number, invert = false) { const x = invert ? 100 - v : v; return BANDS.find((b) => x <= b.max) ?? BANDS[4]; }
+export function scoreColor(s: number) { return band(s).color; }
+
+/** Five colored segments with a marker showing where the score sits. */
+export function BandScale({ value, invert = false }: { value: number; invert?: boolean }) {
+  const pos = Math.min(100, Math.max(0, value));
+  const order = invert ? [...BANDS].reverse() : BANDS;
+  return (
+    <div className="relative mt-3" role="img" aria-label={`${value} / 100`}>
+      <div className="flex gap-1">{order.map((b) => <span key={b.max} className="h-2 flex-1 first:rounded-l-full last:rounded-r-full" style={{ background: b.color, opacity: 0.85 }} />)}</div>
+      <span className="absolute -top-1 w-1.5 h-4 rounded bg-ink border border-white" style={{ left: `calc(${pos}% - 3px)` }} />
+    </div>
+  );
+}
+
+/** High / Medium / Low pill for a 0-100 value (invert: high is bad, e.g. competition). */
+export function LevelPill({ value, invert = false }: { value: number; invert?: boolean }) {
+  const lvl = value >= 67 ? 2 : value >= 34 ? 1 : 0;
+  const words = ["დაბალი", "საშუალო", "მაღალი"];
+  const good = invert ? lvl === 0 : lvl === 2, bad = invert ? lvl === 2 : lvl === 0;
+  const tone: Tone = good ? "good" : bad ? "bad" : "neutral";
+  return <Badge rating={{ tone, label: words[lvl], rule: invert ? "მაღალი კონკურენცია = რთული შესვლა" : "" }} />;
+}
+
+/** One of the three headline numbers at the top of a report. */
+export function Headline({ label, value, note, children }: { label: string; value: number; note?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="p-5 sm:p-6">
+      <p className="text-sm font-semibold text-muted">{label}</p>
+      {children}
+      {note && <div className="mt-2 text-[13px] text-muted leading-snug">{note}</div>}
+    </div>
+  );
+}
+
+export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (t: T) => void }) {
+  return (
+    <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line">
+      {tabs.map((t) => (
+        <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}
+          className={`px-4 py-3 text-[15px] font-semibold whitespace-nowrap border-b-[3px] -mb-px ${value === t.id ? "border-brand text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+          {t.label}{t.count != null && <span className="ml-1.5 text-xs rounded-full bg-paper border border-line px-1.5 py-0.5 text-muted">{t.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A titled group of stat cards, like vidIQ's Views / Engagement blocks. */
+export function Group({ title, hint, children, cols = 4, start = false }: { title: string; hint?: string; children: ReactNode; cols?: 2 | 3 | 4; start?: boolean }) {
+  const grid = cols === 2 ? "grid-cols-2" : cols === 3 ? "grid-cols-2 lg:grid-cols-3" : "grid-cols-2 lg:grid-cols-4";
+  return (
+    <section>
+      <div className="flex items-baseline gap-3 mb-3"><h2 className="font-caps text-lg">{title}</h2>{hint && <p className="text-sm text-muted">{hint}</p>}</div>
+      <div className={`grid ${grid} gap-4 ${start ? "items-start" : ""}`}>{children}</div>
+    </section>
+  );
+}
 
 export function ScoreRing({ value, label, size = 132, invert = false }: { value: number; label: string; size?: number; invert?: boolean }) {
-  const r = 52, c = 2 * Math.PI * r, color = scoreColor(invert ? 100 - value : value);
+  const r = 52, c = 2 * Math.PI * r, b = band(value, invert);
   return (
     <div className="flex flex-col items-center">
       <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={`${label}: ${value}`}>
         <circle cx="60" cy="60" r={r} stroke="#f0e6d8" strokeWidth="10" fill="none" />
-        <circle cx="60" cy="60" r={r} stroke={color} strokeWidth="10" fill="none" strokeLinecap="round"
+        <circle cx="60" cy="60" r={r} stroke={b.color} strokeWidth="10" fill="none" strokeLinecap="round"
           strokeDasharray={`${(value / 100) * c} ${c}`} transform="rotate(-90 60 60)" />
         <text x="60" y="68" textAnchor="middle" fontSize="30" fontWeight="700" fill="#191a1c">{value}</text>
       </svg>

@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Bar, CopyButton, ErrorBox, Legend, Loading, PageHead, SearchForm, Section, Stat, VideoThumb, toneText, useApi, useOnLoad, syncUrl } from "../ui";
+import { Bar, CopyButton, ErrorBox, Group, Legend, Loading, PageHead, SearchForm, Stat, Tabs, VideoThumb, toneText, useApi, useOnLoad, syncUrl } from "../ui";
 import { rate } from "@/lib/rate";
 import { ago, dur, fmt } from "../format";
 
@@ -17,6 +17,7 @@ type Sort = "recent" | "views" | "outlier" | "engagement";
 export default function ChannelTool() {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort>("outlier");
+  const [tab, setTab] = useState<"videos" | "tags">("videos");
   const { data, error, loading, run } = useApi<Resp>();
   const go = (s: string) => { setQ(s); syncUrl({ q: s }); run(`/api/channel?q=${encodeURIComponent(s)}`); };
   useOnLoad((p) => { const s = p.get("q"); if (s) go(s); });
@@ -54,52 +55,71 @@ export default function ChannelTool() {
                 <a href={`https://www.youtube.com/channel/${c.id}`} target="_blank" rel="noreferrer" className="btn-primary">YouTube-ზე</a>
               </div>
             </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <Group title="არხის ზომა">
               <Stat label="გამომწერები" value={c.hiddenSubscribers ? "დამალულია" : fmt(c.subscribers)} />
-              <Stat label="ნახვები სულ" value={fmt(c.views)} hint={`${fmt(c.videoCount)} ვიდეო`} />
-              <Stat label="ნახვები ვიდეოზე (მედიანა)" value={fmt(s.medianViews)} hint={`საშუალო ${fmt(s.avgViews)} · ბოლო ${s.analysed} ვიდეო`} />
+              <Stat label="ნახვები სულ" value={fmt(c.views)} />
+              <Stat label="ვიდეოები" value={fmt(c.videoCount)} hint={`ანალიზი: ბოლო ${s.analysed}`} />
+              <Stat label="ნახვა / გამომწერი" value={s.viewsPerSub !== null ? `${s.viewsPerSub}%` : "—"} rating={rate.reach(s.viewsPerSub)} meter={s.viewsPerSub !== null ? { value: s.viewsPerSub, max: 50 } : undefined} hint="რამდენ % აღწევს ტიპური ვიდეო" />
+            </Group>
+            <Group title="შესრულება" hint="ბოლო ვიდეოების მიხედვით">
+              <Stat label="ნახვები ვიდეოზე (მედიანა)" value={fmt(s.medianViews)} hint={`საშუალო ${fmt(s.avgViews)}`} />
               <Stat label="5x outlier ვიდეოები" value={s.outliers5x} hint="საშუალოზე 5-ჯერ მეტი ნახვა (2.13 · პუნქტი 6)" rating={rate.outliers(s.outliers5x)} />
-              <Stat label="ატვირთვის სიხშირე" value={`${s.uploadsPerWeek}/კვ.`} rating={rate.cadence(s.uploadsPerWeek, s.daysSinceLast)} meter={{ value: s.uploadsPerWeek, max: 3 }} hint={s.daysSinceLast !== null ? `ბოლო ვიდეო ${s.daysSinceLast} დღის წინ` : undefined} />
               <Stat label="ჩართულობა (მედიანა)" value={`${s.engagement}%`} rating={rate.engagement(s.engagement)} meter={{ value: s.engagement, max: 8 }} hint="(მოწონება + კომენტარი) / ნახვა" />
               <Stat label="გრძელი vs Shorts" value={`${s.longCount} / ${s.shortsCount}`} hint={`მედიანა: ${fmt(s.medianLong)} / ${fmt(s.medianShorts)}`} />
-              <Stat label="ნახვა / გამომწერი" value={s.viewsPerSub !== null ? `${s.viewsPerSub}%` : "—"} rating={rate.reach(s.viewsPerSub)} meter={s.viewsPerSub !== null ? { value: s.viewsPerSub, max: 50 } : undefined} hint="რამდენ % აღწევს ტიპური ვიდეო" />
-            </div>
-            <Legend />
-            <div className="grid lg:grid-cols-2 gap-6">
-              <Section title="რომელ დღეს ტვირთავს">
-                <div className="grid gap-2">
+            </Group>
+            <Group title="რიტმი" cols={3} start>
+              <Stat label="ატვირთვის სიხშირე" value={`${s.uploadsPerWeek}/კვ.`} rating={rate.cadence(s.uploadsPerWeek, s.daysSinceLast)} meter={{ value: s.uploadsPerWeek, max: 3 }} hint={s.daysSinceLast !== null ? `ბოლო ვიდეო ${s.daysSinceLast} დღის წინ` : undefined} />
+              <div className="card p-5 col-span-2">
+                <p className="text-sm text-muted mb-3">რომელ დღეს ტვირთავს (საშ. ნახვები, UTC)</p>
+                <div className="grid gap-1.5">
                   {[1, 2, 3, 4, 5, 6, 0].map((i) => { const d = s.weekday[i]; return (
-                    <div key={i} className="grid grid-cols-[100px_1fr_110px] gap-3 items-center text-[15px]">
+                    <div key={i} className="grid grid-cols-[84px_1fr_88px] gap-2 items-center text-sm">
                       <span>{DAYS[i]}</span><Bar value={d.avgViews} max={maxDay} /><span className="text-muted text-right tabular">{d.count} ვ. · {fmt(d.avgViews)}</span>
                     </div>); })}
                 </div>
-                <p className="text-sm text-muted mt-3">ზოლი: საშუალო ნახვები იმ დღეს ატვირთულ ვიდეოებზე (UTC).</p>
-              </Section>
-              <Section title="ხშირი ტეგები" right={s.topTags.length ? <CopyButton text={s.topTags.map((t) => t.tag).join(", ")} /> : null}>
-                <div className="flex flex-wrap gap-2">
-                  {s.topTags.length ? s.topTags.map((t) => <Link key={t.tag} href={`/keywords?q=${encodeURIComponent(t.tag)}`} className="chip hover:border-brand">{t.tag}<span className="text-muted">{t.count}</span></Link>) : <p className="text-muted">ამ არხის ვიდეოებს ტეგები არ აქვს.</p>}
-                </div>
-                {c.keywords.length > 0 && <><p className="font-semibold mt-5 mb-2">არხის საკვანძო სიტყვები</p><div className="flex flex-wrap gap-2">{c.keywords.map((k) => <span key={k} className="chip">{k}</span>)}</div></>}
-              </Section>
-            </div>
-            <Section title="ვიდეოები" right={
-              <select className="input !min-h-[40px] !w-auto !py-1" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="დალაგება">
-                <option value="outlier">Outlier ქულით</option><option value="views">ნახვებით</option><option value="engagement">ჩართულობით</option><option value="recent">ახალი პირველი</option>
-              </select>}>
-              <ul className="divide-y divide-line/60">
-                {videos.map((x) => (
-                  <li key={x.id} className="py-3 flex gap-4 items-center">
-                    <VideoThumb id={x.id} src={x.thumbnail} title={x.title} duration={dur(x.duration)} />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold leading-snug line-clamp-2">{x.title}</p>
-                      <p className="text-sm text-muted mt-1 tabular">{fmt(x.views)} ნახვა · {fmt(x.viewsPerDay)}/დღე · {ago(x.publishedAt)} · ჩართულობა <b className={toneText(rate.engagement(x.engagement).tone)}>{x.engagement}%</b></p>
+              </div>
+            </Group>
+            <Legend />
+
+            <div className="card px-2 sm:px-4 pb-5">
+              <Tabs value={tab} onChange={setTab} tabs={[
+                { id: "videos", label: "ვიდეოები", count: videos.length },
+                { id: "tags", label: "ტეგები და სიტყვები", count: s.topTags.length },
+              ]} />
+              <div className="pt-5 px-2">
+                {tab === "videos" && (
+                  <>
+                    <div className="flex justify-end mb-2">
+                      <select className="input !min-h-[40px] !w-auto !py-1" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="დალაგება">
+                        <option value="outlier">Outlier ქულით</option><option value="views">ნახვებით</option><option value="engagement">ჩართულობით</option><option value="recent">ახალი პირველი</option>
+                      </select>
                     </div>
-                    <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold tabular ${x.outlier >= 5 ? "bg-green-600 text-white" : x.outlier >= 2 ? "bg-green-100 text-good" : x.outlier < 0.5 ? "bg-red-100 text-bad" : "bg-paper text-muted border border-line"}`} title="ნახვები / არხის მედიანა: ≥ 5x outlier, ≥ 2x კარგი, < 0.5x სუსტი">{x.outlier >= 5 && "✓ "}{x.outlier}x</span>
-                    <Link href={`/video?q=${x.id}`} className="hidden sm:inline-flex chip hover:border-brand">აუდიტი</Link>
-                  </li>
-                ))}
-              </ul>
-            </Section>
+                    <ul className="divide-y divide-line/60">
+                      {videos.map((x) => (
+                        <li key={x.id} className="py-3 flex gap-4 items-center">
+                          <VideoThumb id={x.id} src={x.thumbnail} title={x.title} duration={dur(x.duration)} />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold leading-snug line-clamp-2">{x.title}</p>
+                            <p className="text-sm text-muted mt-1 tabular">{fmt(x.views)} ნახვა · {fmt(x.viewsPerDay)}/დღე · {ago(x.publishedAt)} · ჩართულობა <b className={toneText(rate.engagement(x.engagement).tone)}>{x.engagement}%</b></p>
+                          </div>
+                          <span className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold tabular ${x.outlier >= 5 ? "bg-green-600 text-white" : x.outlier >= 2 ? "bg-green-100 text-good" : x.outlier < 0.5 ? "bg-red-100 text-bad" : "bg-paper text-muted border border-line"}`} title="ნახვები / არხის მედიანა: ≥ 5x outlier, ≥ 2x კარგი, < 0.5x სუსტი">{x.outlier >= 5 && "✓ "}{x.outlier}x</span>
+                          <Link href={`/video?q=${x.id}`} className="hidden sm:inline-flex chip hover:border-brand">აუდიტი</Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {tab === "tags" && (
+                  <>
+                    <div className="flex justify-between items-center mb-3"><p className="font-semibold">ხშირი ტეგები</p>{s.topTags.length ? <CopyButton text={s.topTags.map((t) => t.tag).join(", ")} /> : null}</div>
+                    <div className="flex flex-wrap gap-2">
+                      {s.topTags.length ? s.topTags.map((t) => <Link key={t.tag} href={`/keywords?q=${encodeURIComponent(t.tag)}`} className="chip hover:border-brand">{t.tag}<span className="text-muted">{t.count}</span></Link>) : <p className="text-muted">ამ არხის ვიდეოებს ტეგები არ აქვს.</p>}
+                    </div>
+                    {c.keywords.length > 0 && <><p className="font-semibold mt-6 mb-2">არხის საკვანძო სიტყვები</p><div className="flex flex-wrap gap-2">{c.keywords.map((k) => <span key={k} className="chip">{k}</span>)}</div></>}
+                  </>
+                )}
+              </div>
+            </div>
           </div>
         )}
       </div>
