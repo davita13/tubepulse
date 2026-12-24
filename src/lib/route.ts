@@ -1,12 +1,16 @@
 import { YtError } from "./youtube";
 
+export function fail(e: unknown): Response {
+  const status = e instanceof YtError ? e.status : 500;
+  const message = e instanceof Error ? e.message : "უცნობი შეცდომა";
+  return Response.json({ error: message }, { status: status >= 400 && status < 600 ? status : 500 });
+}
+
 export async function handle<T>(fn: () => Promise<T>): Promise<Response> {
   try {
     return Response.json(await fn());
   } catch (e) {
-    const status = e instanceof YtError ? e.status : 500;
-    const message = e instanceof Error ? e.message : "უცნობი შეცდომა";
-    return Response.json({ error: message }, { status: status >= 400 && status < 600 ? status : 500 });
+    return fail(e);
   }
 }
 

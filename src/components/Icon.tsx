@@ -2,6 +2,7 @@ const P: Record<string, string> = {
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4.35-4.35",
   channel: "M4 6h16v12H4zM9 10l5 2-5 2z",
   video: "M3 6h13v12H3zM16 10l5-3v10l-5-3",
+  image: "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9h.01",
   title: "M4 6h16M4 12h10M4 18h7",
   niche: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12 4 7.5",
   trend: "M3 17l6-6 4 4 8-8M15 7h6v6",
