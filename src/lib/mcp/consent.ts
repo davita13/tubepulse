@@ -45,7 +45,7 @@ export function consentPage(redirectUri: string, fields: Record<string, string>,
   const hidden = Object.entries(fields).map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`).join("");
   return page(
     `<h1>Claude-ის დაკავშირება</h1>
-<p>Claude შეძლებს შენი საიტიდან ქივორდების, ნიშისა და ტრენდების მონაცემების წაკითხვას. ვერაფერს შეცვლის. „ჩემი არხის“ მონაცემებს ვერ ნახავს.</p>
+<p>Claude შეძლებს შენი საიტიდან ქივორდების, ნიშისა და ტრენდების მონაცემების წაკითხვას და თამბნეილების შექმნას. თამბნეილი შენს OpenAI-ის ბალანსს ხარჯავს. „ჩემი არხის“ მონაცემებს ვერ ნახავს.</p>
 <p>წვდომას მიიღებს: <b>${esc(host)}</b>${local ? ". ეს პროგრამა ამ კომპიუტერზეა გაშვებული: გააგრძელე მხოლოდ მაშინ, თუ ახლა თავად აკავშირებ Claude Code-ს." : ""}</p>
 <form method="post">${hidden}
 <label for="password">პაროლი</label>

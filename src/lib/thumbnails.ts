@@ -67,7 +67,7 @@ function openaiFailure(status: number, code: string | undefined): YtError {
   return new YtError(`OpenAI-ის შეცდომა (${code ?? status}).`, 502);
 }
 
-async function openaiImage(key: string, prompt: string): Promise<string | undefined> {
+async function openaiImage(key: string, prompt: string, timeout: number): Promise<string | undefined> {
   let res: Response;
   try {
     res = await fetch("https://api.openai.com/v1/images/generations", {
@@ -75,7 +75,7 @@ async function openaiImage(key: string, prompt: string): Promise<string | undefi
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
       body: JSON.stringify({ model: OPENAI_MODEL, prompt, size: `${WIDTH}x${HEIGHT}`, quality: "high", output_format: "jpeg", output_compression: 95 }),
       cache: "no-store",
-      signal: AbortSignal.timeout(240_000), // Vercel stops the function at 300 s
+      signal: AbortSignal.timeout(timeout),
     });
   } catch {
     throw new YtError("OpenAI-მ არ გვიპასუხა. სცადეთ თავიდან.", 504);
@@ -134,10 +134,11 @@ export async function thumbnailIdeas(title: string, script: string, template: st
   return ideas ?? angled();
 }
 
-export async function thumbnailImage(prompt: string): Promise<Buffer<ArrayBuffer>> {
+/** The default timeout leaves room before Vercel stops the function at 300 s. */
+export async function thumbnailImage(prompt: string, timeout = 240_000): Promise<Buffer<ArrayBuffer>> {
   const full = `${prompt}\nNo text, no letters, no watermark.`;
   const key = openaiKey();
-  const image = key ? await openaiImage(key, full) : await cloudflareImage(full);
+  const image = key ? await openaiImage(key, full, timeout) : await cloudflareImage(full);
   if (!image) throw new YtError("სურათი ვერ შეიქმნა. სცადეთ თავიდან.", 502);
   return Buffer.from(image, "base64");
 }

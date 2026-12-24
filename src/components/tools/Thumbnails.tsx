@@ -1,14 +1,11 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { LIMITS, VARIANTS } from "@/lib/thumbnail-config";
+import { DEFAULT_TEMPLATE, LIMITS, VARIANTS } from "@/lib/thumbnail-config";
 import Icon from "../Icon";
 import { CopyButton, ErrorBox, PageHead, Section, useOnLoad } from "../ui";
 
 const W = 1280, H = 720;
 const STORE = "tp_thumb_template";
-const DEFAULT_TEMPLATE = `თემა: {title}
-რა ხდება ვიდეოში: {script}
-სტილი: რეალისტური ფოტო, ერთი მთავარი ობიექტი, ძლიერი ემოცია, კაშკაშა კონტრასტული ფერები, სუფთა ფონი.`;
 
 type Shot = { prompt: string; img: HTMLImageElement | null; error: string | null };
 
