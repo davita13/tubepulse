@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Icon from "./Icon";
+import { REGIONS, REGIONS_GLOBAL } from "@/lib/options";
 import { rate, type Rating, type Tone } from "@/lib/rate";
 
 export function PageHead({ kicker, title, children }: { kicker: string; title: string; children?: ReactNode }) {
@@ -238,19 +239,6 @@ export function Section({ title, children, right }: { title: string; children: R
     </section>
   );
 }
-
-export const REGIONS = [
-  { code: "GE", label: "საქართველო", lang: "ka" },
-  { code: "US", label: "აშშ", lang: "en" },
-  { code: "GB", label: "დიდი ბრიტანეთი", lang: "en" },
-  { code: "DE", label: "გერმანია", lang: "de" },
-  { code: "UA", label: "უკრაინა", lang: "uk" },
-  { code: "TR", label: "თურქეთი", lang: "tr" },
-  { code: "RU", label: "რუსეთი", lang: "ru" },
-];
-
-/** Search regions plus "all countries" (no regionCode sent to YouTube, English suggestions). */
-export const REGIONS_GLOBAL = [{ code: "ALL", label: "გლობალი (ყველა ქვეყანა)", lang: "en" }, ...REGIONS];
 
 export function RegionSelect({ value, onChange, global = false }: { value: string; onChange: (v: string) => void; global?: boolean }) {
   return (

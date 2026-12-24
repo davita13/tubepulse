@@ -19,5 +19,14 @@ npm run dev
 
 Vercel-ზე: Project Settings → Environment Variables → `YOUTUBE_API_KEY`.
 
+## Claude-ის კონექტორი (MCP)
+`/api/mcp` არის დაცული remote MCP სერვერი სამი ხელსაწყოთი: `keyword_analysis`, `niche_check`, `trending_videos`. ისინი საიტის ქულების ლოგიკას იყენებენ (`src/lib/research.ts`).
+
+1. Vercel → Environment Variables → `MCP_PASSWORD`: მინიმუმ 16 სიმბოლო. შემდეგ გააკეთეთ Redeploy.
+2. Claude → Settings → Connectors → Add custom connector → `https://<დომენი>/api/mcp`, შესვლის მეთოდი OAuth.
+3. გახსნილ გვერდზე ჩაწერეთ იგივე პაროლი.
+
+წვდომის გასაუქმებლად შეცვალეთ `MCP_PASSWORD` და გააკეთეთ Redeploy: ყველა კავშირი მაშინვე გაითიშება.
+
 ## API ლიმიტი
-YouTube Data API-ს უფასო ლიმიტი 10 000 ერთეულია დღეში. ძიება 100 ერთეული ღირს, დანარჩენი 1. შედეგები 3 საათით ინახება სერვერის მეხსიერებაში.
+YouTube Data API უფასოდ იძლევა დღეში 100 ძიებას და ცალკე 10 000 ერთეულს დანარჩენი მოთხოვნებისთვის (თითო 1 ერთეული). საკვანძო სიტყვა 1 ძიებას ხარჯავს, ნიშის შემოწმება თითო თემაზე ერთს. ლიმიტი საერთოა საიტისა და Claude-ისთვის. შედეგები 3 საათით ინახება სერვერის მეხსიერებაში.

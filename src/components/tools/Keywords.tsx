@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import type { KeywordReport } from "@/lib/analysis";
-import { Bar, BandScale, CopyButton, ErrorBox, Group, Headline, Legend, LevelPill, Loading, PageHead, REGIONS_GLOBAL, RegionSelect, ScoreRing, SearchForm, Stat, Tabs, VideoThumb, band, toneText, useApi, useOnLoad, syncUrl } from "../ui";
+import { keywordVerdict, type KeywordReport } from "@/lib/analysis";
+import { REGIONS_GLOBAL } from "@/lib/options";
+import { Bar, BandScale, CopyButton, ErrorBox, Group, Headline, Legend, LevelPill, Loading, PageHead, RegionSelect, ScoreRing, SearchForm, Stat, Tabs, VideoThumb, band, toneText, useApi, useOnLoad, syncUrl } from "../ui";
 import { rate } from "@/lib/rate";
 import { ago, dur, fmt } from "../format";
 
@@ -13,11 +14,7 @@ type Resp = {
   videos: { id: string; title: string; thumbnail: string; channelId: string; channelTitle: string; subscribers: number; views: number; viewsPerDay: number; engagement: number; publishedAt: string; duration: number }[];
 };
 
-function verdict(s: number) {
-  if (s >= 60) return { t: "ძლიერი თემა", d: "მოთხოვნა მაღალია, კონკურენცია მართვადი. იმუშავე ამ თემაზე.", c: "text-good" };
-  if (s >= 30) return { t: "მწვანე შუქი", d: "ქულა 30+. თემა ღირს, იპოვე საკუთარი კუთხე.", c: "text-brand-deep" };
-  return { t: "სუსტი თემა", d: "ან ძალიან ცოტა ეძებს, ან ბაზარს დიდი არხები ფლობენ. სცადე უფრო ვიწრო ფრაზა.", c: "text-bad" };
-}
+const verdictColor = (s: number) => (s >= 60 ? "text-good" : s >= 30 ? "text-brand-deep" : "text-bad");
 
 export default function Keywords() {
   const [q, setQ] = useState("");
@@ -38,7 +35,7 @@ export default function Keywords() {
   });
 
   const r = data?.report;
-  const v = r ? verdict(r.overall) : null;
+  const v = r ? { ...keywordVerdict(r.overall), c: verdictColor(r.overall) } : null;
   return (
     <>
       <PageHead kicker="კვლევა" title="საკვანძო სიტყვების კვლევა">

@@ -13,18 +13,19 @@ function key() {
   return createHash("sha256").update("tubepulse-session:" + secret).digest();
 }
 
-export function seal(data: unknown): string {
+/** AES-256-GCM. Uses the session key unless another 32-byte key is given. */
+export function seal(data: unknown, k = key()): string {
   const iv = randomBytes(12);
-  const c = createCipheriv("aes-256-gcm", key(), iv);
+  const c = createCipheriv("aes-256-gcm", k, iv);
   const enc = Buffer.concat([c.update(JSON.stringify(data), "utf8"), c.final()]);
   return Buffer.concat([iv, c.getAuthTag(), enc]).toString("base64url");
 }
 
-export function unseal<T>(token: string | undefined): T | null {
+export function unseal<T>(token: string | undefined, k?: Buffer): T | null {
   if (!token) return null;
   try {
     const raw = Buffer.from(token, "base64url");
-    const d = createDecipheriv("aes-256-gcm", key(), raw.subarray(0, 12));
+    const d = createDecipheriv("aes-256-gcm", k ?? key(), raw.subarray(0, 12));
     d.setAuthTag(raw.subarray(12, 28));
     return JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString("utf8")) as T;
   } catch {

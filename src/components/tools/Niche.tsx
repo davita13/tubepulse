@@ -2,8 +2,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { KeywordReport, NicheAuto } from "@/lib/analysis";
+import { NICHE_ITEMS, nicheVerdict, type NicheItem } from "@/lib/niche";
+import { REGIONS_GLOBAL } from "@/lib/options";
 import { OUTLIER_MEGA_X, OUTLIER_X } from "@/lib/rate";
-import { Badge, ErrorBox, Loading, PageHead, REGIONS_GLOBAL, RegionSelect, Section, scoreColor, useApi, useOnLoad, syncUrl } from "../ui";
+import { Badge, ErrorBox, Loading, PageHead, RegionSelect, Section, scoreColor, useApi, useOnLoad, syncUrl } from "../ui";
 import { fmt } from "../format";
 import Icon from "../Icon";
 
@@ -13,20 +15,6 @@ type Resp = {
   top3Share: number;
   auto: NicheAuto;
 };
-
-type Item = { n: number; key: string; title: string; how: string; auto?: keyof NicheAuto["notes"] };
-const ITEMS: Item[] = [
-  { n: 1, key: "ped", title: "PED სამკუთხედი", how: "გატაცება × ექსპერტიზა × მოთხოვნა: სამივე წრე იკვეთება?" },
-  { n: 2, key: "ideas", title: "50 იდეის ტესტი", how: "2–3 საათში 50+ კონკრეტულ იდეას წერ? (AI იდეები არ ითვლება)" },
-  { n: 3, key: "market", title: "TAM / SAM / SOM", how: "ტოპ 10 არხის ზომა: 50K–1M დიაპაზონი ჯანსაღია.", auto: "market" },
-  { n: 4, key: "demand", title: "ძიების მოცულობა", how: "ტოპ თემების 70%+ ქულით 30+ და 100K+ ნახვიანი ვიდეოები.", auto: "demand" },
-  { n: 5, key: "landscape", title: "ტოპ 10 არხის აუდიტი", how: "ტოპ 3 არხი ნახვების 80%+-ს ხომ არ იღებს?", auto: "landscape" },
-  { n: 6, key: "outliers", title: "Outlier მტკიცებულება ★", how: "ტოპ არხების 25%+-ს აქვს 50x+ outlier ვიდეო.", auto: "outliers" },
-  { n: 7, key: "avatar", title: "აუდიტორიის ავატარი + JTBD", how: "5 კონკრეტული წინადადებით აღწერ მაყურებელს?" },
-  { n: 8, key: "money", title: "შემოსავლის სამკუთხედი", how: "AdSense, სპონსორები, პროდუქტი: 3-დან 2+ ცხადია?" },
-  { n: 9, key: "format", title: "ფორმატი × პიროვნება", how: "შეგიძლია ამ ფორმატის რეალურად წარმოება?" },
-  { n: 10, key: "sustain", title: "2-წლიანი მდგრადობა", how: "24 თვე ამ თემაზე კვლავ აღფრთოვანებული იქნები?" },
-];
 
 export default function Niche() {
   const [topics, setTopics] = useState("");
@@ -45,12 +33,10 @@ export default function Niche() {
     const t = p.get("topics"); if (t) { const v = t.split(",").join("\n"); setTopics(v); go(v, reg); }
   });
 
-  const score = (it: Item) => (it.auto && data ? data.auto[it.auto] : manual[it.key]);
-  const total = ITEMS.reduce((s, it) => s + (score(it) ?? 0), 0);
-  const answered = ITEMS.filter((it) => score(it) !== undefined).length;
-  const verdict = total >= 14 ? { t: "ძლიერი ნიშა", d: "წინ წადი: დაიწყე პროდუქცია, აშენე არხი.", c: "#15803d" }
-    : total >= 10 ? { t: "რისკიანი", d: "გადასინჯე პუნქტები, სადაც 0 ან 1 გაქვს.", c: "#f15b12" }
-    : { t: "გადააფასე", d: "შეცვალე ნიშა ან მოძებნე ახალი კუთხე (ლურჯი ოკეანე).", c: "#b91c1c" };
+  const score = (it: NicheItem) => (it.auto && data ? data.auto[it.auto] : manual[it.key]);
+  const total = NICHE_ITEMS.reduce((s, it) => s + (score(it) ?? 0), 0);
+  const answered = NICHE_ITEMS.filter((it) => score(it) !== undefined).length;
+  const verdict = nicheVerdict(total);
 
   return (
     <>
@@ -63,7 +49,7 @@ export default function Niche() {
             <button className="btn-primary" disabled={loading}>{loading ? "მოწმდება…" : "შემოწმება"}<Icon name="arrow" className="w-4 h-4" /></button>
           </div>
         </form>
-        <p className="text-sm mt-2">ერთი შემოწმება ~ 500–800 ერთეულს ხარჯავს დღიური 10 000-იანი API ლიმიტიდან.</p>
+        <p className="text-sm mt-2">თითო თემა 1 ძიებას ხარჯავს YouTube API-ის დღიური 100 ძიებიდან.</p>
       </PageHead>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {error && <ErrorBox message={error} />}
@@ -103,7 +89,7 @@ export default function Niche() {
             )}
             <Section title="10-პუნქტიანი შეფასება">
               <ol className="grid gap-3">
-                {ITEMS.map((it) => {
+                {NICHE_ITEMS.map((it) => {
                   const s = score(it);
                   return (
                     <li key={it.key} className="rounded-xl border border-line p-4 grid sm:grid-cols-[1fr_auto] gap-3 items-center">

@@ -88,6 +88,12 @@ export function scoreKeyword(
   };
 }
 
+export function keywordVerdict(overall: number) {
+  if (overall >= 60) return { t: "ძლიერი თემა", d: "მოთხოვნა მაღალია, კონკურენცია მართვადი. იმუშავე ამ თემაზე." };
+  if (overall >= 30) return { t: "მწვანე შუქი", d: "ქულა 30+. თემა ღირს, იპოვე საკუთარი კუთხე." };
+  return { t: "სუსტი თემა", d: "ან ძალიან ცოტა ეძებს, ან ბაზარს დიდი არხები ფლობენ. სცადე უფრო ვიწრო ფრაზა." };
+}
+
 // ---------- Outliers ----------
 export function withOutlierScore<T extends Pick<Video, "views">>(videos: T[]) {
   const med = median(videos.map((v) => v.views)) || 1;
