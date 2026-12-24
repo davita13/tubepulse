@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import MultiLineChart, { SERIES_COLORS } from "./MultiLineChart";
-import { ErrorBox, Loading, PageHead, REGIONS, Section, Stat, Tabs, Trend, useApi, useOnLoad, syncUrl } from "../ui";
+import { REGIONS } from "@/lib/options";
+import { ErrorBox, Loading, PageHead, Section, Stat, Tabs, Trend, useApi, useOnLoad, syncUrl } from "../ui";
 
 type Report = {
   keywords: string[]; series: { t: string; v: number[] }[]; regions: { name: string; value: number }[];

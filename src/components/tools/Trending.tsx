@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { ErrorBox, Loading, PageHead, REGIONS, Section, VideoThumb, useApi, useOnLoad, syncUrl } from "../ui";
+import { ErrorBox, Loading, PageHead, Section, VideoThumb, useApi, useOnLoad, syncUrl } from "../ui";
+import { CATEGORIES, REGIONS } from "@/lib/options";
 import { ago, dur, fmt } from "../format";
 
 type Resp = { region: string; videos: { id: string; title: string; thumbnail: string; channelId: string; channelTitle: string; publishedAt: string; duration: number; views: number; viewsPerDay: number; engagement: number; tags: string[] }[] };
-const CATS = [["", "ყველა"], ["10", "მუსიკა"], ["20", "გეიმინგი"], ["24", "გართობა"], ["22", "ხალხი და ბლოგები"], ["27", "განათლება"], ["28", "მეცნიერება და ტექ."], ["17", "სპორტი"], ["25", "ახალი ამბები"], ["26", "როგორ და სტილი"]];
 
 export default function Trending() {
   const [region, setRegion] = useState("GE");
@@ -21,7 +21,7 @@ export default function Trending() {
           {REGIONS.map((r) => <button key={r.code} onClick={() => go(r.code, cat)} className={`chip !py-2 !px-4 ${region === r.code ? "!bg-ink !text-white !border-ink" : "hover:border-brand"}`}>{r.label}</button>)}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
-          {CATS.map(([id, l]) => <button key={id} onClick={() => go(region, id)} className={`chip ${cat === id ? "!bg-brand !text-white !border-brand" : "hover:border-brand"}`}>{l}</button>)}
+          {CATEGORIES.map(([id, l]) => <button key={id} onClick={() => go(region, id)} className={`chip ${cat === id ? "!bg-brand !text-white !border-brand" : "hover:border-brand"}`}>{l}</button>)}
         </div>
       </PageHead>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
