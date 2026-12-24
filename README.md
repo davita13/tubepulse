@@ -21,7 +21,9 @@ npm run dev
 Vercel-ზე: Project Settings → Environment Variables → `YOUTUBE_API_KEY`.
 
 ## Claude-ის კონექტორი (MCP)
-`/api/mcp` არის დაცული remote MCP სერვერი სამი ხელსაწყოთი: `keyword_analysis`, `niche_check`, `trending_videos`. ისინი საიტის ქულების ლოგიკას იყენებენ (`src/lib/research.ts`).
+`/api/mcp` არის დაცული remote MCP სერვერი ოთხი ხელსაწყოთი: `keyword_analysis`, `niche_check`, `trending_videos` და `create_thumbnails`. პირველი სამი საიტის ქულების ლოგიკას იყენებს (`src/lib/research.ts`), მეოთხე თამბნეილების გვერდის გენერატორს.
+
+`create_thumbnails` სურათებს Vercel Blob-ში ინახავს 30 დღით. საჭიროა public Blob საცავი, პროექტთან მიერთებული (Vercel → Storage). მის გარეშე ხელსაწყო სურათს არ ხატავს და თანხას არ ხარჯავს.
 
 1. Vercel → Environment Variables → `MCP_PASSWORD`: მინიმუმ 16 სიმბოლო. შემდეგ გააკეთეთ Redeploy.
 2. Claude → Settings → Connectors → Add custom connector → `https://<დომენი>/api/mcp`, შესვლის მეთოდი OAuth.

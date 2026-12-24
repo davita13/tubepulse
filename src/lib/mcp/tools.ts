@@ -6,11 +6,14 @@ import { keywordVerdict } from "../analysis";
 import { NICHE_ITEMS, nicheVerdict } from "../niche";
 import { CATEGORIES, REGIONS, REGIONS_GLOBAL } from "../options";
 import { researchKeyword, researchNiche, researchTrending } from "../research";
+import { LIMITS, VARIANTS } from "../thumbnail-config";
 import { YtError } from "../youtube";
+import { createThumbnails } from "./thumbnails";
 
 export const INSTRUCTIONS =
-  "YouTube research from the user's own site, DG Creator Analytics. Scores are 0-100 estimates made by the site from public YouTube data, not official search volumes. " +
-  "keyword_analysis and niche_check share a limit of about 100 YouTube searches a day with the site (keyword_analysis uses 1, niche_check uses 1 per topic), so do not run them in bulk without asking. trending_videos does not use that limit.";
+  "YouTube research and thumbnails from the user's own site, DG Creator Analytics. Scores are 0-100 estimates made by the site from public YouTube data, not official search volumes. " +
+  "keyword_analysis and niche_check share a limit of about 100 YouTube searches a day with the site (keyword_analysis uses 1, niche_check uses 1 per topic), so do not run them in bulk without asking. trending_videos does not use that limit. " +
+  "create_thumbnails spends the user's money on every call: use it only when they ask for thumbnails, and do not repeat a call without asking.";
 
 const codes = (list: { code: string }[]) => list.map((r) => r.code) as [string, ...string[]];
 const labels = (list: { code: string; label: string }[]) => list.map((r) => `${r.code} = ${r.label}`).join(", ");
@@ -20,15 +23,19 @@ const searchRegion = z.enum(codes(REGIONS_GLOBAL)).default("GE").describe(`Marke
 const watch = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 
+type Content = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
+
 /** Runs a tool and turns the site's own errors (quota, bad key) into a message Claude can pass on. */
-async function answer(fn: () => Promise<unknown>) {
+async function reply(fn: () => Promise<Content[]>): Promise<{ content: Content[]; isError?: boolean }> {
   try {
-    return { content: [{ type: "text" as const, text: JSON.stringify(await fn()) }] };
+    return { content: await fn() };
   } catch (e) {
     if (!(e instanceof YtError)) console.error("MCP tool failed:", e);
     return { isError: true, content: [{ type: "text" as const, text: e instanceof YtError ? e.message : "სერვერზე შეცდომა მოხდა." }] };
   }
 }
+
+const answer = (fn: () => Promise<unknown>) => reply(async () => [{ type: "text", text: JSON.stringify(await fn()) }]);
 
 export function registerTools(server: McpServer) {
   server.registerTool(
@@ -108,6 +115,31 @@ export function registerTools(server: McpServer) {
       answer(async () => {
         const { videos } = await researchTrending(region, category || undefined);
         return { region, category, videos: videos.slice(0, limit).map(({ id, ...x }, i) => ({ rank: i + 1, url: watch(id), ...x, thumbnail: undefined })) };
+      }),
+  );
+
+  server.registerTool(
+    "create_thumbnails",
+    {
+      title: "თამბნეილების შექმნა",
+      description:
+        `Draws 1-${VARIANTS} different YouTube thumbnail images (1280x720 JPEG, no text on them) for a video. Each image costs the user about $0.05, and drawing can take 1-3 minutes. Returns previews and download links; always give the user the links, as they stop working after 30 days.`,
+      inputSchema: z.object({
+        title: z.string().trim().min(1).max(LIMITS.title).describe("The video title"),
+        script: z.string().trim().max(LIMITS.script).default("").describe("2-3 sentences: what happens in the video and its main moment"),
+        style: z.string().trim().max(LIMITS.template).optional().describe("The user's own style instructions or prompt template, if they gave any. Leave out for the site's default style"),
+        variants: z.number().int().min(1).max(VARIANTS).default(VARIANTS).describe("How many images to draw"),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    ({ title, script, style, variants }) =>
+      reply(async () => {
+        const { images, errors, keepDays } = await createThumbnails({ title, script, style, count: variants });
+        const links = images.map(({ url, downloadUrl }, i) => ({ variant: i + 1, url, downloadUrl }));
+        return [
+          { type: "text", text: JSON.stringify({ images: links, linksExpireAfterDays: keepDays, ...(errors.length ? { failed: errors } : {}) }) },
+          ...images.map((i): Content => ({ type: "image", data: i.preview, mimeType: "image/jpeg" })),
+        ];
       }),
   );
 }
