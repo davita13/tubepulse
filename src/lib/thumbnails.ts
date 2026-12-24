@@ -104,14 +104,14 @@ const ANGLES = [
   "Single symbolic object that represents the idea, clean simple background.",
 ];
 
-export function parseIdeas(text: string): string[] | null {
+export function parseIdeas(text: string, count = VARIANTS): string[] | null {
   const from = text.indexOf("["), to = text.lastIndexOf("]");
   if (from < 0 || to <= from) return null;
   try {
     const list: unknown = JSON.parse(text.slice(from, to + 1));
     if (!Array.isArray(list)) return null;
-    const ideas = list.filter((x): x is string => typeof x === "string" && x.trim().length > 0).slice(0, VARIANTS);
-    return ideas.length === VARIANTS ? ideas : null;
+    const ideas = list.filter((x): x is string => typeof x === "string" && x.trim().length > 0).slice(0, count);
+    return ideas.length === count ? ideas : null;
   } catch {
     return null;
   }
@@ -122,16 +122,41 @@ export async function thumbnailIdeas(title: string, script: string, template: st
   const brief = fillTemplate(template, title, script);
   const angled = () => ANGLES.map((a) => `YouTube thumbnail image for a video titled "${title}".\nComposition: ${a} Main subject on the right, calm uncluttered left third, readable at a very small size.\n${brief}`);
   if (openaiKey()) return angled(); // It reads Georgian and plans the scene itself, so no separate text model is needed.
+  const answer = await askText(SYSTEM, `Title: ${title}\n\nScript summary: ${script || "-"}\n\nCreator's instructions:\n${brief}`);
+  return parseIdeas(answer) ?? angled();
+}
+
+async function askText(system: string, user: string): Promise<string> {
   const r = await run<{ response?: string; choices?: { message?: { content?: string | null } }[] }>(TEXT_MODEL, {
-    messages: [
-      { role: "system", content: SYSTEM },
-      { role: "user", content: `Title: ${title}\n\nScript summary: ${script || "-"}\n\nCreator's instructions:\n${brief}` },
-    ],
+    messages: [{ role: "system", content: system }, { role: "user", content: user }],
     max_completion_tokens: 1500,
     chat_template_kwargs: { enable_thinking: false },
   });
-  const ideas = parseIdeas(r.choices?.[0]?.message?.content ?? r.response ?? "");
-  return ideas ?? angled();
+  return r.choices?.[0]?.message?.content ?? r.response ?? "";
+}
+
+const titlesSystem = (n: number) => `You are an art director for YouTube thumbnails. You receive ${n} alternative titles for one video, a short script summary and the creator's own style instructions, usually in Georgian.
+Write one image-model prompt per title, in the same order. Each image must show what its own title promises, so that title and image belong together, and must differ clearly from the others.
+Rules: write in English; 40-80 words each; one strong focal subject that reads at a very small size; high contrast; follow the creator's instructions; no text, letters, numbers, logos or watermarks in the image; keep the left third calm and uncluttered.
+Answer with only a JSON array of ${n} strings.`;
+
+/** One prompt per title, in the same order. */
+export async function titlePrompts(titles: string[], script: string, template: string): Promise<string[]> {
+  const direct = () => titles.map((title, i) => {
+    const others = titles.filter((_, j) => j !== i);
+    return [
+      `YouTube thumbnail image for a video titled "${title}".`,
+      "Show what this exact title promises: its specific subject, situation and feeling, so that the title and the image clearly belong together.",
+      others.length ? `Other thumbnails are made separately for these titles, so do not illustrate them, and choose a clearly different scene, setting and main color: ${others.map((t) => `"${t}"`).join(", ")}.` : "",
+      `Suggested framing, if it suits the title: ${ANGLES[i % ANGLES.length]}`,
+      "Main subject on the right, calm uncluttered left third, readable at a very small size.",
+      fillTemplate(template, title, script),
+    ].filter(Boolean).join("\n");
+  });
+  if (openaiKey()) return direct();
+  const answer = await askText(titlesSystem(titles.length),
+    `Titles:\n${titles.map((t, i) => `${i + 1}. ${t}`).join("\n")}\n\nScript summary: ${script || "-"}\n\nCreator's instructions:\n${fillTemplate(template, titles.join(" / "), script)}`);
+  return parseIdeas(answer, titles.length) ?? direct();
 }
 
 /** The default timeout leaves room before Vercel stops the function at 300 s. */
