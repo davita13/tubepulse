@@ -16,7 +16,7 @@ export default function Header() {
           <Image src="/brand/logo.png" alt="DG Creator" width={132} height={44} priority />
           <span className="hidden sm:inline-block text-xs font-semibold uppercase tracking-wider text-brand-deep bg-brand-soft border border-brand-tint/60 rounded-full px-2.5 py-1">Analytics</span>
         </Link>
-        <nav className="hidden lg:flex items-center gap-1 ml-auto">
+        <nav className="hidden xl:flex items-center gap-1 ml-auto">
           {TOOLS.map((t) => (
             <Link key={t.href} href={t.href}
               className={`px-3 py-2 rounded-lg text-[15px] font-medium transition-colors ${path === t.href ? "text-brand-deep bg-brand-soft" : "text-muted hover:text-ink hover:bg-paper"}`}>
@@ -24,13 +24,13 @@ export default function Header() {
             </Link>
           ))}
         </nav>
-        <a href="https://dgcreator.pro/" target="_blank" rel="noreferrer" className="hidden lg:inline-flex btn-primary !min-h-[44px] !py-2 !px-4 text-[15px]">კურსი</a>
-        <button className="lg:hidden ml-auto p-2 rounded-lg hover:bg-paper" aria-label="მენიუ" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <a href="https://dgcreator.pro/" target="_blank" rel="noreferrer" className="hidden xl:inline-flex btn-primary !min-h-[44px] !py-2 !px-4 text-[15px]">კურსი</a>
+        <button className="xl:hidden ml-auto p-2 rounded-lg hover:bg-paper" aria-label="მენიუ" aria-expanded={open} onClick={() => setOpen(!open)}>
           <Icon name={open ? "x" : "menu"} className="w-6 h-6" />
         </button>
       </div>
       {open && (
-        <nav className="lg:hidden border-t border-line bg-white px-4 py-3 grid gap-1">
+        <nav className="xl:hidden border-t border-line bg-white px-4 py-3 grid gap-1">
           {TOOLS.map((t) => (
             <Link key={t.href} href={t.href} onClick={() => setOpen(false)}
               className={`flex items-center gap-3 px-3 py-3 rounded-xl ${path === t.href ? "bg-brand-soft text-brand-deep" : "hover:bg-paper"}`}>
