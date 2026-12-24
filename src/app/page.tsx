@@ -38,7 +38,7 @@ export default function Home() {
 
       <section className="mx-auto max-w-7xl px-4 sm:px-6 py-16">
         <h2 className="font-caps text-3xl sm:text-4xl">ინსტრუმენტები</h2>
-        <p className="text-muted text-lg mt-2">ექვსი ხელსაწყო, რომელიც კურსის ყველა ეტაპს ფარავს: ნიშიდან ატვირთვამდე.</p>
+        <p className="text-muted text-lg mt-2">ხელსაწყოები, რომლებიც კურსის ყველა ეტაპს ფარავს: ნიშიდან ატვირთვამდე.</p>
         <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {TOOLS.map((t) => (
             <Link key={t.href} href={t.href} className="card p-6 group hover:border-brand hover:-translate-y-0.5 transition-all">

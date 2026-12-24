@@ -3,6 +3,7 @@ export const TOOLS = [
   { href: "/channel", label: "არხის ანალიზი", short: "არხი", desc: "სტატისტიკა, ატვირთვის რიტმი და 50x+ outlier ვიდეოები.", icon: "channel" },
   { href: "/video", label: "ვიდეოს აუდიტი", short: "ვიდეო", desc: "ტეგები, ჩართულობა და 15-პუნქტიანი შემოწმება.", icon: "video" },
   { href: "/titles", label: "სათაურების ლაბორატორია", short: "სათაურები", desc: "ბზარი, რიცხვი, კონტრასტი: სამი ფორმულა + შემოწმება.", icon: "title" },
+  { href: "/thumbnails", label: "თამბნეილები", short: "თამბნეილი", desc: "სათაურიდან და სკრიპტიდან 3 ვარიანტი 1280x720 ზომაში.", icon: "image" },
   { href: "/niche", label: "ნიშის ვალიდატორი", short: "ნიშა", desc: "10-პუნქტიანი ტესტი ციფრებით, ქულა 20-დან.", icon: "niche" },
   { href: "/my", label: "ჩემი არხი", short: "ჩემი არხი", desc: "Google-ით შესვლა: CTR, retention, AVD და ტრაფიკის წყაროები.", icon: "channel" },
   { href: "/google-trends", label: "Google Trends", short: "Trends", desc: "საძიებო ინტერესი დროში, მზარდი მოთხოვნები და ტერმინების შემოთავაზება.", icon: "trend" },
