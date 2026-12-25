@@ -7,13 +7,16 @@ import { NICHE_ITEMS, nicheVerdict } from "../niche";
 import { CATEGORIES, REGIONS, REGIONS_GLOBAL } from "../options";
 import { researchKeyword, researchNiche, researchTrending } from "../research";
 import { LIMITS, VARIANTS } from "../thumbnail-config";
-import { YtError } from "../youtube";
+import { promptsOf, readState, storeReady } from "../studio/store";
+import { answer, reply, type Content } from "./reply";
+import { STUDIO_INSTRUCTIONS, registerStudioTools } from "./studio";
 import { createThumbnails } from "./thumbnails";
 
 export const INSTRUCTIONS =
-  "YouTube research and thumbnails from the user's own site, DG Creator Analytics. Scores are 0-100 estimates made by the site from public YouTube data, not official search volumes. " +
+  "YouTube research, thumbnails and video uploads from the user's own site, DG Creator Analytics. Scores are 0-100 estimates made by the site from public YouTube data, not official search volumes. " +
   "keyword_analysis and niche_check share a limit of about 100 YouTube searches a day with the site (keyword_analysis uses 1, niche_check uses 1 per topic), so do not run them in bulk without asking. trending_videos does not use that limit. " +
-  "create_thumbnails spends the user's money on every call: use it only when they ask for thumbnails, and do not repeat a call without asking.";
+  "create_thumbnails spends the user's money on every call: use it only when they ask for thumbnails, and do not repeat a call without asking. For a video that has a card, use draw_card_thumbnails instead. " +
+  STUDIO_INSTRUCTIONS;
 
 const codes = (list: { code: string }[]) => list.map((r) => r.code) as [string, ...string[]];
 const labels = (list: { code: string; label: string }[]) => list.map((r) => `${r.code} = ${r.label}`).join(", ");
@@ -23,21 +26,12 @@ const searchRegion = z.enum(codes(REGIONS_GLOBAL)).default("GE").describe(`Marke
 const watch = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 
-type Content = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
-
-/** Runs a tool and turns the site's own errors (quota, bad key) into a message Claude can pass on. */
-async function reply(fn: () => Promise<Content[]>): Promise<{ content: Content[]; isError?: boolean }> {
-  try {
-    return { content: await fn() };
-  } catch (e) {
-    if (!(e instanceof YtError)) console.error("MCP tool failed:", e);
-    return { isError: true, content: [{ type: "text" as const, text: e instanceof YtError ? e.message : "სერვერზე შეცდომა მოხდა." }] };
-  }
-}
-
-const answer = (fn: () => Promise<unknown>) => reply(async () => [{ type: "text", text: JSON.stringify(await fn()) }]);
+/** The studio may not be set up yet, and thumbnails have to work without it. */
+const savedTemplate = async () => (storeReady() ? promptsOf(await readState()).thumbnail : undefined);
 
 export function registerTools(server: McpServer) {
+  registerStudioTools(server);
+
   server.registerTool(
     "keyword_analysis",
     {
@@ -127,14 +121,14 @@ export function registerTools(server: McpServer) {
       inputSchema: z.object({
         title: z.string().trim().min(1).max(LIMITS.title).describe("The video title"),
         script: z.string().trim().max(LIMITS.script).default("").describe("2-3 sentences: what happens in the video and its main moment"),
-        style: z.string().trim().max(LIMITS.template).optional().describe("The user's own style instructions or prompt template, if they gave any. Leave out for the site's default style"),
+        style: z.string().trim().max(LIMITS.template).optional().describe("The user's own style instructions or prompt template, if they gave any. Leave out to use the thumbnail prompt saved on the site"),
         variants: z.number().int().min(1).max(VARIANTS).default(VARIANTS).describe("How many images to draw"),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     ({ title, script, style, variants }) =>
       reply(async () => {
-        const { images, errors, keepDays } = await createThumbnails({ title, script, style, count: variants });
+        const { images, errors, keepDays } = await createThumbnails({ title, script, template: style ? undefined : await savedTemplate(), style, count: variants });
         const links = images.map(({ url, downloadUrl }, i) => ({ variant: i + 1, url, downloadUrl }));
         return [
           { type: "text", text: JSON.stringify({ images: links, linksExpireAfterDays: keepDays, ...(errors.length ? { failed: errors } : {}) }) },

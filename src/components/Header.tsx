@@ -14,12 +14,12 @@ export default function Header() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 h-[72px] flex items-center gap-6">
         <Link href="/" className="flex items-center gap-2 shrink-0" onClick={() => setOpen(false)}>
           <Image src="/brand/logo.png" alt="DG Creator" width={132} height={44} priority />
-          <span className="hidden sm:inline-block text-xs font-semibold uppercase tracking-wider text-brand-deep bg-brand-soft border border-brand-tint/60 rounded-full px-2.5 py-1">Analytics</span>
+          <span className="hidden sm:inline-block xl:hidden 2xl:inline-block text-xs font-semibold uppercase tracking-wider text-brand-deep bg-brand-soft border border-brand-tint/60 rounded-full px-2.5 py-1">Analytics</span>
         </Link>
-        <nav className="hidden xl:flex items-center gap-1 ml-auto">
+        <nav className="hidden xl:flex items-center gap-0.5 ml-auto">
           {TOOLS.map((t) => (
             <Link key={t.href} href={t.href}
-              className={`px-3 py-2 rounded-lg text-[15px] font-medium transition-colors ${path === t.href ? "text-brand-deep bg-brand-soft" : "text-muted hover:text-ink hover:bg-paper"}`}>
+              className={`px-2.5 py-2 rounded-lg text-[15px] font-medium whitespace-nowrap transition-colors ${path === t.href ? "text-brand-deep bg-brand-soft" : "text-muted hover:text-ink hover:bg-paper"}`}>
               {t.short}
             </Link>
           ))}
