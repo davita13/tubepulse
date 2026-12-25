@@ -7,6 +7,9 @@ export const SCOPES = [
   "https://www.googleapis.com/auth/yt-analytics.readonly",
 ];
 
+/** Asked for only when the owner connects a channel in the studio: lets the site upload and edit videos. */
+export const MANAGE_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl";
+
 export function oauthConfig(req: Request) {
   const id = process.env.GOOGLE_CLIENT_ID;
   const secret = process.env.GOOGLE_CLIENT_SECRET;
@@ -28,7 +31,7 @@ export async function exchangeCode(req: Request, code: string) {
   });
   const j = await res.json();
   if (!res.ok) throw new YtError(j.error_description ?? j.error ?? "შესვლა ვერ მოხერხდა", 400);
-  return j as { access_token: string; refresh_token?: string; expires_in: number };
+  return j as { access_token: string; refresh_token?: string; expires_in: number; scope?: string };
 }
 
 export async function accessToken(rt: string): Promise<string> {

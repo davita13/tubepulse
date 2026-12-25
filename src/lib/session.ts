@@ -5,6 +5,9 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 export const SESSION_COOKIE = "tp_s";
 export const STATE_COOKIE = "tp_state";
 
+/** Marks a sign-in that was started from the studio. */
+export const STUDIO_STATE = "studio-";
+
 export type Session = { rt: string; channelId: string; title: string; thumbnail: string; at?: number };
 
 function key() {

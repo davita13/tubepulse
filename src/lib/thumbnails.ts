@@ -13,6 +13,9 @@ const openaiKey = () => process.env.OPENAI_API_KEY?.trim();
 export const WIDTH = 1280;
 export const HEIGHT = 720;
 
+/** The site owner's channels. */
+export const ownerChannels = () => (process.env.THUMBNAIL_CHANNEL_IDS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+
 /**
  * Only signed-in people may generate. THUMBNAIL_CHANNEL_IDS narrows it to specific channels, and is
  * mandatory with OpenAI, because there every image costs the site owner money.
@@ -20,7 +23,7 @@ export const HEIGHT = 720;
 export function requireUser(req: Request) {
   const s = getSession(req);
   if (!s) throw new YtError("თამბნეილის შესაქმნელად შედით Google-ით.", 401);
-  const allowed = (process.env.THUMBNAIL_CHANNEL_IDS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  const allowed = ownerChannels();
   if (!allowed.length && openaiKey())
     throw new YtError(`ფასიანი გენერაციისთვის Vercel-ში დაამატეთ THUMBNAIL_CHANNEL_IDS. თქვენი არხის ID: ${s.channelId}`, 403);
   if (allowed.length && !allowed.includes(s.channelId)) throw new YtError("ამ არხს თამბნეილების გენერაციის უფლება არ აქვს.", 403);
