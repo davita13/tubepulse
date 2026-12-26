@@ -1,7 +1,7 @@
 // The site's research tools. Shared by the /api routes and the MCP server, so both give the same scores.
 import "server-only";
 import { engagementRate, median, nicheAuto, scoreKeyword, viewsPerDay } from "./analysis";
-import { periodStart, toPeriod, type PeriodId } from "./options";
+import { DEFAULT_REGION, periodStart, toPeriod, type PeriodId } from "./options";
 import { OUTLIER_X } from "./rate";
 import { getChannels, getTrending, getUploads, getVideos, searchVideoIds, suggestions, type Channel } from "./youtube";
 
@@ -10,17 +10,24 @@ export type Market = { region?: string; lang?: string; period?: PeriodId };
 
 function market({ region: raw, lang, period: rawPeriod }: Market) {
   const period = toPeriod(rawPeriod);
-  const isGlobal = raw === "ALL";
+  const isGlobal = (raw || DEFAULT_REGION) === "ALL";
   return { isGlobal, region: isGlobal ? undefined : raw || undefined, lang: lang || undefined, period, since: periodStart(period) };
+}
+
+/** Autocomplete needs one language and country. Worldwide means English/US, except for phrases typed in Georgian. */
+function suggestFor(q: string, { isGlobal, region, lang }: ReturnType<typeof market>) {
+  if (isGlobal) return /[\u10A0-\u10FF]/.test(q) ? suggestions(q, "ka", "GE") : suggestions(q, "en", "US");
+  return suggestions(q, lang || "en", region);
 }
 
 /** One keyword: scores, related searches, top tags and ranking videos. Costs 1 YouTube search. */
 export async function researchKeyword(q: string, where: Market) {
-  const { isGlobal, region, lang, period, since } = market(where);
+  const m = market(where);
+  const { isGlobal, region, lang, period, since } = m;
   const [{ ids, totalResults }, sugg, sugg2] = await Promise.all([
     searchVideoIds(q, { regionCode: region, relevanceLanguage: isGlobal ? undefined : lang, max: 25, publishedAfter: since }),
-    suggestions(q, lang || "ka", region || (isGlobal ? "US" : "GE")),
-    suggestions(q + " ", lang || "ka", region || (isGlobal ? "US" : "GE")),
+    suggestFor(q, m),
+    suggestFor(q + " ", m),
   ]);
   const videos = await getVideos(ids);
   const channels = new Map((await getChannels(videos.map((v) => v.channelId))).map((c) => [c.id, c]));
@@ -57,12 +64,13 @@ export async function researchKeyword(q: string, where: Market) {
 
 /** 1-5 topics of one niche: topic scores, main channels and the 4 automatic points. Costs 1 YouTube search per topic. */
 export async function researchNiche(topics: string[], where: Market) {
-  const { isGlobal, region, lang, period, since } = market(where);
+  const m = market(where);
+  const { isGlobal, region, lang, period, since } = m;
   const perTopic = await Promise.all(
     topics.map(async (t) => {
       const [{ ids, totalResults }, sugg] = await Promise.all([
         searchVideoIds(t, { regionCode: region, relevanceLanguage: isGlobal ? undefined : lang, max: 20, publishedAfter: since }),
-        suggestions(t, lang || "ka", region || (isGlobal ? "US" : "GE")),
+        suggestFor(t, m),
       ]);
       const videos = await getVideos(ids);
       return { topic: t, videos, totalResults, sugg: sugg.length };

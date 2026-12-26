@@ -3,7 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { KeywordReport, NicheAuto } from "@/lib/analysis";
 import { NICHE_ITEMS, nicheVerdict, type NicheItem } from "@/lib/niche";
-import { DEFAULT_PERIOD, REGIONS_GLOBAL, periodLabel, toPeriod, type PeriodId } from "@/lib/options";
+import { DEFAULT_PERIOD, DEFAULT_REGION, REGIONS_GLOBAL, periodLabel, toPeriod, type PeriodId } from "@/lib/options";
 import { OUTLIER_MEGA_X, OUTLIER_X } from "@/lib/rate";
 import { Badge, ErrorBox, Loading, PageHead, PeriodSelect, RegionSelect, Section, scoreColor, useApi, useOnLoad, syncUrl } from "../ui";
 import { fmt } from "../format";
@@ -19,7 +19,7 @@ type Resp = {
 
 export default function Niche() {
   const [topics, setTopics] = useState("");
-  const [region, setRegion] = useState("GE");
+  const [region, setRegion] = useState<string>(DEFAULT_REGION);
   const [period, setPeriod] = useState<PeriodId>(DEFAULT_PERIOD);
   const [manual, setManual] = useState<Record<string, number>>({});
   const { data, error, loading, run } = useApi<Resp>();
@@ -27,11 +27,11 @@ export default function Niche() {
     const list = t.split(/[,\n]/).map((s) => s.trim()).filter(Boolean).slice(0, 5).join(",");
     if (!list) return;
     syncUrl({ topics: list, region: reg, period: per });
-    const lang = REGIONS_GLOBAL.find((r) => r.code === reg)?.lang ?? "ka";
+    const lang = REGIONS_GLOBAL.find((r) => r.code === reg)?.lang ?? "en";
     run(`/api/niche?topics=${encodeURIComponent(list)}&region=${reg}&lang=${lang}&period=${per}`);
   };
   useOnLoad((p) => {
-    const reg = p.get("region") || "GE"; setRegion(reg);
+    const reg = p.get("region") || DEFAULT_REGION; setRegion(reg);
     const per = toPeriod(p.get("period")); setPeriod(per);
     const t = p.get("topics"); if (t) { const v = t.split(",").join("\n"); setTopics(v); go(v, reg, per); }
   });
@@ -66,7 +66,7 @@ export default function Niche() {
                   <div className="grid gap-3">
                     {data.topics.map((t) => (
                       <div key={t.topic} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_repeat(3,90px)] gap-3 items-center rounded-xl border border-line p-3">
-                        <Link href={`/keywords?q=${encodeURIComponent(t.topic)}&period=${data.period}`} className="font-semibold hover:text-brand-deep">{t.topic}</Link>
+                        <Link href={`/keywords?q=${encodeURIComponent(t.topic)}&region=${region}&period=${data.period}`} className="font-semibold hover:text-brand-deep">{t.topic}</Link>
                         <span className="text-right"><span className="block text-2xl font-bold tabular" style={{ color: scoreColor(t.overall) }}>{t.overall}</span><Badge rating={t.overall >= 60 ? { tone: "good", label: "ძლიერი", rule: "ქულა ≥ 60" } : t.overall >= 30 ? { tone: "good", label: "მწვანე შუქი", rule: "ქულა 30+ = მწვანე შუქი" } : { tone: "bad", label: "ფრთხილად", rule: "ქულა < 30" }} /></span>
                         <span className="hidden sm:block text-sm text-muted">მოთხ. {t.demand}</span>
                         <span className="hidden sm:block text-sm text-muted">კონკ. {t.competition}</span>

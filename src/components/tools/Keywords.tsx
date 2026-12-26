@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { keywordVerdict, type KeywordReport } from "@/lib/analysis";
-import { DEFAULT_PERIOD, REGIONS_GLOBAL, periodLabel, toPeriod, type PeriodId } from "@/lib/options";
+import { DEFAULT_PERIOD, DEFAULT_REGION, REGIONS_GLOBAL, periodLabel, toPeriod, type PeriodId } from "@/lib/options";
 import { Bar, BandScale, CopyButton, ErrorBox, Group, Headline, Legend, LevelPill, Loading, PageHead, PeriodSelect, RegionSelect, ScoreRing, SearchForm, Stat, Tabs, VideoThumb, band, toneText, useApi, useOnLoad, syncUrl } from "../ui";
 import { rate } from "@/lib/rate";
 import { ago, dur, fmt } from "../format";
@@ -19,18 +19,18 @@ const verdictColor = (s: number) => (s >= 60 ? "text-good" : s >= 30 ? "text-bra
 
 export default function Keywords() {
   const [q, setQ] = useState("");
-  const [region, setRegion] = useState("GE");
+  const [region, setRegion] = useState<string>(DEFAULT_REGION);
   const [period, setPeriod] = useState<PeriodId>(DEFAULT_PERIOD);
   const [tab, setTab] = useState<"related" | "tags" | "top">("related");
   const { data, error, loading, run } = useApi<Resp>();
   const go = (kw: string, reg = region, per = period) => {
     setQ(kw);
     syncUrl({ q: kw, region: reg, period: per });
-    const lang = REGIONS_GLOBAL.find((r) => r.code === reg)?.lang ?? "ka";
+    const lang = REGIONS_GLOBAL.find((r) => r.code === reg)?.lang ?? "en";
     run(`/api/keyword?q=${encodeURIComponent(kw)}&region=${reg}&lang=${lang}&period=${per}`);
   };
   useOnLoad((p) => {
-    const reg = p.get("region") || "GE";
+    const reg = p.get("region") || DEFAULT_REGION;
     setRegion(reg);
     const per = toPeriod(p.get("period"));
     setPeriod(per);
@@ -74,7 +74,7 @@ export default function Keywords() {
                 <div className="min-w-0 flex-1"><p className={`font-caps text-xl ${v!.c}`}>{v!.t}</p><p className="text-muted">{v!.d}</p></div>
                 <div className="flex flex-wrap gap-2">
                   <Link className="chip hover:border-brand" href={`/titles?q=${encodeURIComponent(r.keyword)}`}>სათაურები ამ თემაზე →</Link>
-                  <Link className="chip hover:border-brand" href={`/niche?topics=${encodeURIComponent(r.keyword)}&period=${data.period}`}>ნიშის ვალიდაცია →</Link>
+                  <Link className="chip hover:border-brand" href={`/niche?topics=${encodeURIComponent(r.keyword)}&region=${region}&period=${data.period}`}>ნიშის ვალიდაცია →</Link>
                 </div>
               </div>
             </div>

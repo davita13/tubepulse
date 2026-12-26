@@ -4,7 +4,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { keywordVerdict } from "../analysis";
 import { NICHE_ITEMS, nicheVerdict } from "../niche";
-import { CATEGORIES, DEFAULT_PERIOD, PERIODS, REGIONS, REGIONS_GLOBAL, type PeriodId } from "../options";
+import { CATEGORIES, DEFAULT_COUNTRY, DEFAULT_PERIOD, DEFAULT_REGION, PERIODS, REGIONS, REGIONS_GLOBAL, type PeriodId } from "../options";
 import { researchKeyword, researchNiche, researchTrending } from "../research";
 import { LIMITS, VARIANTS } from "../thumbnail-config";
 import { promptsOf, readState, storeReady } from "../studio/store";
@@ -23,7 +23,7 @@ const codes = (list: { code: string }[]) => list.map((r) => r.code) as [string, 
 const labels = (list: { code: string; label: string }[]) => list.map((r) => `${r.code} = ${r.label}`).join(", ");
 const langOf = (code: string) => REGIONS_GLOBAL.find((r) => r.code === code)?.lang;
 
-const searchRegion = z.enum(codes(REGIONS_GLOBAL)).default("GE").describe(`Market to search in: ${labels(REGIONS_GLOBAL)}`);
+const searchRegion = z.enum(codes(REGIONS_GLOBAL)).default(DEFAULT_REGION).describe(`Market to search in: ${labels(REGIONS_GLOBAL)}`);
 const searchPeriod = z.enum(PERIODS.map((p) => p.id) as [PeriodId, ...PeriodId[]]).default(DEFAULT_PERIOD)
   .describe(`Only count videos published in this period: ${PERIODS.map((p) => `${p.id} = ${p.label}`).join(", ")}. Keep the 1-year default unless the user asks for another period`);
 const watch = (id: string) => `https://www.youtube.com/watch?v=${id}`;
@@ -110,7 +110,7 @@ export function registerTools(server: McpServer) {
       title: "ტრენდები",
       description: "YouTube's most popular videos in a country right now, with views per day and engagement. This is YouTube's own list, not Google Trends search interest.",
       inputSchema: z.object({
-        region: z.enum(codes(REGIONS)).default("GE").describe(`Country: ${labels(REGIONS)}`),
+        region: z.enum(codes(REGIONS)).default(DEFAULT_COUNTRY).describe(`Country: ${labels(REGIONS)}`),
         category: z.enum(CATEGORIES.map(([id]) => id) as [string, ...string[]]).default("").describe(`Category id: ${CATEGORIES.map(([id, l]) => `"${id}" = ${l}`).join(", ")}`),
         limit: z.number().int().min(1).max(50).default(20).describe("How many videos to return"),
       }),

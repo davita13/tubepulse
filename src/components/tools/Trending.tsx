@@ -2,17 +2,17 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ErrorBox, Loading, PageHead, Section, VideoThumb, useApi, useOnLoad, syncUrl } from "../ui";
-import { CATEGORIES, REGIONS } from "@/lib/options";
+import { CATEGORIES, DEFAULT_COUNTRY, REGIONS } from "@/lib/options";
 import { ago, dur, fmt } from "../format";
 
 type Resp = { region: string; videos: { id: string; title: string; thumbnail: string; channelId: string; channelTitle: string; publishedAt: string; duration: number; views: number; viewsPerDay: number; engagement: number; tags: string[] }[] };
 
 export default function Trending() {
-  const [region, setRegion] = useState("GE");
+  const [region, setRegion] = useState<string>(DEFAULT_COUNTRY);
   const [cat, setCat] = useState("");
   const { data, error, loading, run } = useApi<Resp>();
   const go = (r: string, c: string) => { setRegion(r); setCat(c); syncUrl({ region: r, category: c }); run(`/api/trending?region=${r}&category=${c}`); };
-  useOnLoad((p) => go(p.get("region") || "GE", p.get("category") || ""));
+  useOnLoad((p) => go(p.get("region") || DEFAULT_COUNTRY, p.get("category") || ""));
   return (
     <>
       <PageHead kicker="ახლა" title="ტრენდული ვიდეოები">
