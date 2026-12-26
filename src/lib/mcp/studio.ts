@@ -56,7 +56,7 @@ export function registerStudioTools(server: McpServer) {
     "save_prompt",
     {
       title: "პრომპტის შენახვა",
-      description: "Replaces one saved prompt. Use it only when the user gives a new prompt or asks to change one, and save their text word for word. In the thumbnail prompt, {title} and {script} are filled in for each video.",
+      description: "Replaces one saved prompt. Use it only when the user gives a new prompt or asks to change one, and save their text word for word. In the thumbnail prompt, {title} and {script} are filled in for each video, and a line that starts with [channel name] applies only to that channel, so set the card's channel before drawing.",
       inputSchema: z.object({ kind: z.enum(PROMPT_KINDS), text: z.string().describe("The full new prompt. An empty text restores the site's default") }),
       annotations: { ...WRITE, destructiveHint: true, idempotentHint: true },
     },

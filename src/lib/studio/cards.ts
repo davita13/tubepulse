@@ -8,7 +8,7 @@ import { imageStoreReady, storeImage, type StoredImage } from "../thumbnail-stor
 import { thumbnailImage, titlePrompts } from "../thumbnails";
 import { YtError } from "../youtube";
 import { changeState, findCard, promptsOf, publicCard, readState, refreshTokenOf, type State, type StoredCard } from "./store";
-import { missing, type Card, type Patch, type Thumb } from "./types";
+import { missing, promptChannels, promptFor, type Card, type Patch, type Thumb } from "./types";
 import { VIDEO_FIELDS, channelToken, openUpload, publicVideos, setThumbnail, updateVideo, uploadProgress, type VideoField } from "./youtube";
 
 const bad = (message: string): never => { throw new YtError(message, 400); };
@@ -153,7 +153,10 @@ export async function drawThumbs(id: string, which?: number[]): Promise<Changed 
   if (!card.titles.some(Boolean)) bad("ჯერ სათაურები ჩაწერეთ: თამბნეილი სათაურის მიხედვით იხატება.");
   if (!todo.length) bad("ყველა სათაურს უკვე აქვს თამბნეილი. ახლის დასახატად მიუთითეთ, რომელი შეიცვალოს.");
   const filled = card.titles.flatMap((t, i) => (t ? [i] : []));
-  const template = promptsOf(state).thumbnail;
+  const prompt = promptsOf(state).thumbnail;
+  const named = promptChannels(prompt), channel = card.channelId ? (state.channels[card.channelId]?.title ?? "") : "";
+  if (named.length && !channel) bad(`ჯერ ბარათზე არხი აირჩიეთ: თამბნეილის პრომპტში ${named.join(" და ")} სხვადასხვა ფერებითაა.`);
+  const template = promptFor(prompt, channel);
   const withScript = /\{script\}/i.test(template) || !card.script ? template : `${template}\nრა ხდება ვიდეოში: {script}`;
   const prompts = await titlePrompts(filled.map((i) => card.titles[i]), card.script, withScript);
   const results = await Promise.allSettled(todo.map(async (i) => ({ index: i, ...(await storeWithCaption(await thumbnailImage(prompts[filled.indexOf(i)], 200_000), captionOf(card, i))) })));
