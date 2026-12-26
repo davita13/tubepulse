@@ -1,12 +1,14 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Bar, CopyButton, ErrorBox, Group, Legend, Loading, PageHead, SearchForm, Stat, Tabs, VideoThumb, toneText, useApi, useOnLoad, syncUrl } from "../ui";
+import { Bar, CopyButton, ErrorBox, Group, Legend, Loading, PageHead, PeriodSelect, SearchForm, Stat, Tabs, VideoThumb, toneText, useApi, useOnLoad, syncUrl } from "../ui";
+import { DEFAULT_PERIOD, periodLabel, toPeriod, type PeriodId } from "@/lib/options";
 import { OUTLIER_MEGA_X, OUTLIER_X, rate } from "@/lib/rate";
 import { ago, dur, fmt } from "../format";
 
 type V = { id: string; title: string; thumbnail: string; publishedAt: string; duration: number; views: number; likes: number; comments: number; viewsPerDay: number; engagement: number; outlier: number; tags: string[] };
 type Resp = {
+  period: PeriodId;
   channel: { id: string; title: string; handle?: string; description: string; thumbnail: string; banner?: string; country?: string; publishedAt: string; subscribers: number; hiddenSubscribers: boolean; views: number; videoCount: number; keywords: string[] };
   stats: { analysed: number; medianViews: number; avgViews: number; medianLong: number; medianShorts: number; longCount: number; shortsCount: number; engagement: number; uploadsPerWeek: number; daysSinceLast: number | null; outliers: number; viewsPerSub: number | null; weekday: { day: number; count: number; avgViews: number }[]; topTags: { tag: string; count: number }[] };
   videos: V[];
@@ -16,11 +18,12 @@ type Sort = "recent" | "views" | "outlier" | "engagement";
 
 export default function ChannelTool() {
   const [q, setQ] = useState("");
+  const [period, setPeriod] = useState<PeriodId>(DEFAULT_PERIOD);
   const [sort, setSort] = useState<Sort>("outlier");
   const [tab, setTab] = useState<"videos" | "tags">("videos");
   const { data, error, loading, run } = useApi<Resp>();
-  const go = (s: string) => { setQ(s); syncUrl({ q: s }); run(`/api/channel?q=${encodeURIComponent(s)}`); };
-  useOnLoad((p) => { const s = p.get("q"); if (s) go(s); });
+  const go = (s: string, per = period) => { setQ(s); syncUrl({ q: s, period: per }); run(`/api/channel?q=${encodeURIComponent(s)}&period=${per}`); };
+  useOnLoad((p) => { const s = p.get("q"), per = toPeriod(p.get("period")); setPeriod(per); if (s) go(s, per); });
 
   const videos = useMemo(() => {
     const v = [...(data?.videos ?? [])];
@@ -35,8 +38,8 @@ export default function ChannelTool() {
   return (
     <>
       <PageHead kicker="კონკურენტები" title="არხის ანალიზი">
-        ჩასვი არხის ბმული, @handle ან სახელი. ნახავ ბოლო 50 ვიდეოს სტატისტიკას, ატვირთვის რიტმს და outlier ვიდეოებს: იმას, რაც ამ არხზე მედიანაზე 50-ჯერ და მეტად იმუშავა.
-        <SearchForm placeholder="მაგ: @mkbhd ან youtube.com/@..." value={q} onChange={setQ} onSubmit={go} loading={loading} />
+        ჩასვი არხის ბმული, @handle ან სახელი. ნახავ არჩეულ პერიოდში ატვირთული ვიდეოების სტატისტიკას (200-მდე ვიდეო), ატვირთვის რიტმს და outlier ვიდეოებს: იმას, რაც ამ არხზე მედიანაზე 50-ჯერ და მეტად იმუშავა.
+        <SearchForm placeholder="მაგ: @mkbhd ან youtube.com/@..." value={q} onChange={setQ} onSubmit={(s) => go(s)} loading={loading} extra={<PeriodSelect value={period} onChange={(p) => { setPeriod(p); if (data) go(data.channel.id, p); }} />} />
       </PageHead>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {error && <ErrorBox message={error} />}
@@ -58,10 +61,13 @@ export default function ChannelTool() {
             <Group title="არხის ზომა">
               <Stat label="გამომწერები" value={c.hiddenSubscribers ? "დამალულია" : fmt(c.subscribers)} />
               <Stat label="ნახვები სულ" value={fmt(c.views)} />
-              <Stat label="ვიდეოები" value={fmt(c.videoCount)} hint={`ანალიზი: ბოლო ${s.analysed}`} />
+              <Stat label="ვიდეოები" value={fmt(c.videoCount)} hint={`ანალიზი: ${s.analysed} ვიდეო`} />
               <Stat label="ნახვა / გამომწერი" value={s.viewsPerSub !== null ? `${s.viewsPerSub}%` : "—"} rating={rate.reach(s.viewsPerSub)} meter={s.viewsPerSub !== null ? { value: s.viewsPerSub, max: 50 } : undefined} hint="რამდენ % აღწევს ტიპური ვიდეო" />
             </Group>
-            <Group title="შესრულება" hint="ბოლო ვიდეოების მიხედვით">
+            {s.analysed === 0 ? (
+              <p role="status" className="card p-5">ამ პერიოდში ({periodLabel(data.period)}) არხს ვიდეო არ აუტვირთავს.{s.daysSinceLast !== null && ` ბოლო ვიდეო ${s.daysSinceLast} დღის წინ დაიდო.`} ძველი ვიდეოების სანახავად აირჩიე უფრო გრძელი პერიოდი.</p>
+            ) : (<>
+            <Group title="შესრულება" hint={periodLabel(data.period)}>
               <Stat label="ნახვები ვიდეოზე (მედიანა)" value={fmt(s.medianViews)} hint={`საშუალო ${fmt(s.avgViews)}`} />
               <Stat label={`${OUTLIER_X}x+ outlier ვიდეოები`} value={s.outliers} hint={`მედიანაზე ${OUTLIER_X}-ჯერ და მეტი ნახვა`} rating={rate.outliers(s.outliers)} />
               <Stat label="ჩართულობა (მედიანა)" value={`${s.engagement}%`} rating={rate.engagement(s.engagement)} meter={{ value: s.engagement, max: 8 }} hint="(მოწონება + კომენტარი) / ნახვა" />
@@ -113,13 +119,14 @@ export default function ChannelTool() {
                   <>
                     <div className="flex justify-between items-center mb-3"><p className="font-semibold">ხშირი ტეგები</p>{s.topTags.length ? <CopyButton text={s.topTags.map((t) => t.tag).join(", ")} /> : null}</div>
                     <div className="flex flex-wrap gap-2">
-                      {s.topTags.length ? s.topTags.map((t) => <Link key={t.tag} href={`/keywords?q=${encodeURIComponent(t.tag)}`} className="chip hover:border-brand">{t.tag}<span className="text-muted">{t.count}</span></Link>) : <p className="text-muted">ამ არხის ვიდეოებს ტეგები არ აქვს.</p>}
+                      {s.topTags.length ? s.topTags.map((t) => <Link key={t.tag} href={`/keywords?q=${encodeURIComponent(t.tag)}&period=${data.period}`} className="chip hover:border-brand">{t.tag}<span className="text-muted">{t.count}</span></Link>) : <p className="text-muted">ამ არხის ვიდეოებს ტეგები არ აქვს.</p>}
                     </div>
                     {c.keywords.length > 0 && <><p className="font-semibold mt-6 mb-2">არხის საკვანძო სიტყვები</p><div className="flex flex-wrap gap-2">{c.keywords.map((k) => <span key={k} className="chip">{k}</span>)}</div></>}
                   </>
                 )}
               </div>
             </div>
+            </>)}
           </div>
         )}
       </div>

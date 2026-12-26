@@ -2,12 +2,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { keywordVerdict, type KeywordReport } from "@/lib/analysis";
-import { REGIONS_GLOBAL } from "@/lib/options";
-import { Bar, BandScale, CopyButton, ErrorBox, Group, Headline, Legend, LevelPill, Loading, PageHead, RegionSelect, ScoreRing, SearchForm, Stat, Tabs, VideoThumb, band, toneText, useApi, useOnLoad, syncUrl } from "../ui";
+import { DEFAULT_PERIOD, REGIONS_GLOBAL, periodLabel, toPeriod, type PeriodId } from "@/lib/options";
+import { Bar, BandScale, CopyButton, ErrorBox, Group, Headline, Legend, LevelPill, Loading, PageHead, PeriodSelect, RegionSelect, ScoreRing, SearchForm, Stat, Tabs, VideoThumb, band, toneText, useApi, useOnLoad, syncUrl } from "../ui";
 import { rate } from "@/lib/rate";
 import { ago, dur, fmt } from "../format";
 
 type Resp = {
+  period: PeriodId;
   report: KeywordReport;
   related: string[];
   topTags: { tag: string; count: number }[];
@@ -19,19 +20,22 @@ const verdictColor = (s: number) => (s >= 60 ? "text-good" : s >= 30 ? "text-bra
 export default function Keywords() {
   const [q, setQ] = useState("");
   const [region, setRegion] = useState("GE");
+  const [period, setPeriod] = useState<PeriodId>(DEFAULT_PERIOD);
   const [tab, setTab] = useState<"related" | "tags" | "top">("related");
   const { data, error, loading, run } = useApi<Resp>();
-  const go = (kw: string, reg = region) => {
+  const go = (kw: string, reg = region, per = period) => {
     setQ(kw);
-    syncUrl({ q: kw, region: reg });
+    syncUrl({ q: kw, region: reg, period: per });
     const lang = REGIONS_GLOBAL.find((r) => r.code === reg)?.lang ?? "ka";
-    run(`/api/keyword?q=${encodeURIComponent(kw)}&region=${reg}&lang=${lang}`);
+    run(`/api/keyword?q=${encodeURIComponent(kw)}&region=${reg}&lang=${lang}&period=${per}`);
   };
   useOnLoad((p) => {
     const reg = p.get("region") || "GE";
     setRegion(reg);
+    const per = toPeriod(p.get("period"));
+    setPeriod(per);
     const kw = p.get("q");
-    if (kw) go(kw, reg);
+    if (kw) go(kw, reg, per);
   });
 
   const r = data?.report;
@@ -40,12 +44,13 @@ export default function Keywords() {
     <>
       <PageHead kicker="კვლევა" title="საკვანძო სიტყვების კვლევა">
         ჩაწერე თემა ისე, როგორც მაყურებელი ეძებს. მიიღებ მოთხოვნის, კონკურენციის და საერთო ქულას, დაკავშირებულ ძიებებს და ტოპ ვიდეოების ტეგებს.
-        <SearchForm placeholder="მაგ: youtube არხის გახსნა" value={q} onChange={setQ} onSubmit={(s) => go(s)} loading={loading} extra={<RegionSelect global value={region} onChange={setRegion} />} />
+        <SearchForm placeholder="მაგ: youtube არხის გახსნა" value={q} onChange={setQ} onSubmit={(s) => go(s)} loading={loading} extra={<><RegionSelect global value={region} onChange={setRegion} /><PeriodSelect value={period} onChange={(p) => { setPeriod(p); if (data) go(data.report.keyword, region, p); }} /></>} />
       </PageHead>
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        {data && !loading && !data.videos.length && <p role="status" className="card mt-8 p-5">ამ ფრაზაზე ვიდეო ვერ მოიძებნა ({periodLabel(data.period)}). აირჩიე უფრო გრძელი პერიოდი ან სხვა ფრაზა.</p>}
         {error && <ErrorBox message={error} />}
         {loading && <Loading />}
-        {r && data && !loading && (
+        {r && data && !loading && data.videos.length > 0 && (
           <div className="mt-8 grid gap-6">
             <div className="card overflow-hidden">
               <div className="grid md:grid-cols-3 md:divide-x divide-line">
@@ -69,16 +74,16 @@ export default function Keywords() {
                 <div className="min-w-0 flex-1"><p className={`font-caps text-xl ${v!.c}`}>{v!.t}</p><p className="text-muted">{v!.d}</p></div>
                 <div className="flex flex-wrap gap-2">
                   <Link className="chip hover:border-brand" href={`/titles?q=${encodeURIComponent(r.keyword)}`}>სათაურები ამ თემაზე →</Link>
-                  <Link className="chip hover:border-brand" href={`/niche?topics=${encodeURIComponent(r.keyword)}`}>ნიშის ვალიდაცია →</Link>
+                  <Link className="chip hover:border-brand" href={`/niche?topics=${encodeURIComponent(r.keyword)}&period=${data.period}`}>ნიშის ვალიდაცია →</Link>
                 </div>
               </div>
             </div>
 
-            <Group title="ბაზრის სურათი" hint="ტოპ 20 ვიდეოს მიხედვით">
+            <Group title="ბაზრის სურათი" hint={`ტოპ ${data.videos.length} ვიდეოს მიხედვით · ${periodLabel(data.period)}`}>
               <Stat label="ნახვები (მედიანა)" value={fmt(r.medianViews)} hint={`${fmt(r.medianViewsPerDay)} ნახვა დღეში`} />
               <Stat label="ტოპ არხების ზომა (მედიანა)" value={fmt(r.medianSubs)} rating={rate.competitors(r.medianSubs)} hint="გამომწერი" />
-              <Stat label="პატარა არხების გამარჯვება" value={`${r.smallChannelWins}/20`} hint="< 100K გამომწერით, საშუალოზე მეტი ნახვით" rating={rate.smallWins(r.smallChannelWins)} meter={{ value: r.smallChannelWins, max: 10 }} />
-              <Stat label="ზუსტი ფრაზა სათაურში" value={`${r.titleMatchShare}%`} hint={`ახალი ვიდეოები (< 1 წელი): ${r.freshShare}%`} />
+              <Stat label="პატარა არხების გამარჯვება" value={`${r.smallChannelWins}/${data.videos.length}`} hint="< 100K გამომწერით, საშუალოზე მეტი ნახვით" rating={rate.smallWins(r.smallChannelWins)} meter={{ value: r.smallChannelWins, max: 10 }} />
+              <Stat label="ზუსტი ფრაზა სათაურში" value={`${r.titleMatchShare}%`} hint={data.period === "2y" || data.period === "all" ? `ახალი ვიდეოები (< 1 წელი): ${r.freshShare}%` : undefined} />
             </Group>
             <Legend />
 
@@ -122,7 +127,7 @@ export default function Keywords() {
                         <VideoThumb id={x.id} src={x.thumbnail} title={x.title} duration={dur(x.duration)} />
                         <div className="min-w-0 flex-1">
                           <a href={`https://www.youtube.com/watch?v=${x.id}`} target="_blank" rel="noreferrer" className="font-semibold leading-snug line-clamp-2 hover:text-brand-deep">{x.title}</a>
-                          <Link href={`/channel?q=${x.channelId}`} className="text-sm text-muted hover:text-brand-deep">{x.channelTitle} · {fmt(x.subscribers)} გამომწერი</Link>
+                          <Link href={`/channel?q=${x.channelId}&period=${data.period}`} className="text-sm text-muted hover:text-brand-deep">{x.channelTitle} · {fmt(x.subscribers)} გამომწერი</Link>
                           <p className="text-sm text-muted mt-1 tabular">{fmt(x.views)} ნახვა · {fmt(x.viewsPerDay)}/დღე · {ago(x.publishedAt)} · ჩართულობა <b className={toneText(rate.engagement(x.engagement).tone)}>{x.engagement}%</b></p>
                         </div>
                         <Link href={`/video?q=${x.id}`} className="hidden sm:inline-flex chip hover:border-brand">აუდიტი</Link>

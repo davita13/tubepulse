@@ -1,7 +1,11 @@
+import { periodStart, toPeriod } from "@/lib/options";
 import { OUTLIER_X } from "@/lib/rate";
 import { bad, handle, param } from "@/lib/route";
 import { getUploads, resolveChannel } from "@/lib/youtube";
 import { DAY, engagementRate, median, viewsPerDay, withOutlierScore } from "@/lib/analysis";
+
+/** Enough for about 4 uploads a week over a year. Each 50 cost 2 of the 10 000 daily units. */
+const MAX_UPLOADS = 200;
 
 export async function GET(req: Request) {
   return handle(async () => {
@@ -9,7 +13,12 @@ export async function GET(req: Request) {
     if (!q) bad("ჩაწერეთ არხის ბმული, @handle ან სახელი.");
     const channel = await resolveChannel(q);
     if (!channel) bad("არხი ვერ მოიძებნა.");
-    const uploads = channel.uploadsPlaylist ? await getUploads(channel.uploadsPlaylist, 50) : [];
+    const period = toPeriod(param(req, "period", 5));
+    const playlist = channel.uploadsPlaylist;
+    const uploads = playlist ? await getUploads(playlist, MAX_UPLOADS, periodStart(period)) : [];
+    // Nothing in the period: still say when the channel was last active.
+    const latest = uploads.length || !playlist ? uploads : await getUploads(playlist, 1);
+    const lastAt = Math.max(0, ...latest.map((v) => Date.parse(v.publishedAt)));
     const longs = uploads.filter((v) => v.duration > 180);
     const shorts = uploads.filter((v) => v.duration <= 180);
     const videos = withOutlierScore(uploads).map((v) => ({
@@ -41,6 +50,7 @@ export async function GET(req: Request) {
     for (const v of uploads) for (const t of v.tags) tagCount.set(t.toLowerCase(), (tagCount.get(t.toLowerCase()) ?? 0) + 1);
 
     return {
+      period,
       channel,
       stats: {
         analysed: uploads.length,
@@ -52,9 +62,9 @@ export async function GET(req: Request) {
         shortsCount: shorts.length,
         engagement: +median(uploads.map(engagementRate)).toFixed(2),
         uploadsPerWeek: +perWeek.toFixed(1),
-        daysSinceLast: dates[0] ? Math.floor((Date.now() - dates[0]) / DAY) : null,
+        daysSinceLast: lastAt ? Math.floor((Date.now() - lastAt) / DAY) : null,
         outliers: videos.filter((v) => v.outlier >= OUTLIER_X).length,
-        viewsPerSub: channel.subscribers ? +(median(uploads.map((v) => v.views)) / channel.subscribers * 100).toFixed(1) : null,
+        viewsPerSub: channel.subscribers && uploads.length ? +(median(uploads.map((v) => v.views)) / channel.subscribers * 100).toFixed(1) : null,
         weekday: weekday.map((count, i) => ({ day: i, count, avgViews: count ? Math.round(weekdayViews[i] / count) : 0 })),
         topTags: [...tagCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([tag, count]) => ({ tag, count })),
       },

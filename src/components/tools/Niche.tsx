@@ -3,13 +3,14 @@ import { useState } from "react";
 import Link from "next/link";
 import type { KeywordReport, NicheAuto } from "@/lib/analysis";
 import { NICHE_ITEMS, nicheVerdict, type NicheItem } from "@/lib/niche";
-import { REGIONS_GLOBAL } from "@/lib/options";
+import { DEFAULT_PERIOD, REGIONS_GLOBAL, periodLabel, toPeriod, type PeriodId } from "@/lib/options";
 import { OUTLIER_MEGA_X, OUTLIER_X } from "@/lib/rate";
-import { Badge, ErrorBox, Loading, PageHead, RegionSelect, Section, scoreColor, useApi, useOnLoad, syncUrl } from "../ui";
+import { Badge, ErrorBox, Loading, PageHead, PeriodSelect, RegionSelect, Section, scoreColor, useApi, useOnLoad, syncUrl } from "../ui";
 import { fmt } from "../format";
 import Icon from "../Icon";
 
 type Resp = {
+  period: PeriodId;
   topics: (KeywordReport & { topic: string })[];
   channels: { id: string; title: string; subscribers: number; thumbnail: string; median: number; best: { id: string; title: string; views: number; ratio: number } | null }[];
   top3Share: number;
@@ -19,18 +20,20 @@ type Resp = {
 export default function Niche() {
   const [topics, setTopics] = useState("");
   const [region, setRegion] = useState("GE");
+  const [period, setPeriod] = useState<PeriodId>(DEFAULT_PERIOD);
   const [manual, setManual] = useState<Record<string, number>>({});
   const { data, error, loading, run } = useApi<Resp>();
-  const go = (t = topics, reg = region) => {
+  const go = (t = topics, reg = region, per = period) => {
     const list = t.split(/[,\n]/).map((s) => s.trim()).filter(Boolean).slice(0, 5).join(",");
     if (!list) return;
-    syncUrl({ topics: list, region: reg });
+    syncUrl({ topics: list, region: reg, period: per });
     const lang = REGIONS_GLOBAL.find((r) => r.code === reg)?.lang ?? "ka";
-    run(`/api/niche?topics=${encodeURIComponent(list)}&region=${reg}&lang=${lang}`);
+    run(`/api/niche?topics=${encodeURIComponent(list)}&region=${reg}&lang=${lang}&period=${per}`);
   };
   useOnLoad((p) => {
     const reg = p.get("region") || "GE"; setRegion(reg);
-    const t = p.get("topics"); if (t) { const v = t.split(",").join("\n"); setTopics(v); go(v, reg); }
+    const per = toPeriod(p.get("period")); setPeriod(per);
+    const t = p.get("topics"); if (t) { const v = t.split(",").join("\n"); setTopics(v); go(v, reg, per); }
   });
 
   const score = (it: NicheItem) => (it.auto && data ? data.auto[it.auto] : manual[it.key]);
@@ -46,6 +49,7 @@ export default function Niche() {
           <textarea className="input min-h-[120px]" value={topics} onChange={(e) => setTopics(e.target.value)} placeholder={"youtube არხის გახსნა\nვიდეოს მონტაჟი ტელეფონით\nyoutube მონეტიზაცია"} aria-label="თემები" />
           <div className="grid gap-3 content-start">
             <RegionSelect global value={region} onChange={setRegion} />
+            <PeriodSelect className="sm:!w-56" value={period} onChange={setPeriod} />
             <button className="btn-primary" disabled={loading}>{loading ? "მოწმდება…" : "შემოწმება"}<Icon name="arrow" className="w-4 h-4" /></button>
           </div>
         </form>
@@ -58,11 +62,11 @@ export default function Niche() {
           <div className="grid gap-6">
             {data && !loading && (
               <>
-                <Section title="თემების ქულები">
+                <Section title={`თემების ქულები · ${periodLabel(data.period)}`}>
                   <div className="grid gap-3">
                     {data.topics.map((t) => (
                       <div key={t.topic} className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_repeat(3,90px)] gap-3 items-center rounded-xl border border-line p-3">
-                        <Link href={`/keywords?q=${encodeURIComponent(t.topic)}`} className="font-semibold hover:text-brand-deep">{t.topic}</Link>
+                        <Link href={`/keywords?q=${encodeURIComponent(t.topic)}&period=${data.period}`} className="font-semibold hover:text-brand-deep">{t.topic}</Link>
                         <span className="text-right"><span className="block text-2xl font-bold tabular" style={{ color: scoreColor(t.overall) }}>{t.overall}</span><Badge rating={t.overall >= 60 ? { tone: "good", label: "ძლიერი", rule: "ქულა ≥ 60" } : t.overall >= 30 ? { tone: "good", label: "მწვანე შუქი", rule: "ქულა 30+ = მწვანე შუქი" } : { tone: "bad", label: "ფრთხილად", rule: "ქულა < 30" }} /></span>
                         <span className="hidden sm:block text-sm text-muted">მოთხ. {t.demand}</span>
                         <span className="hidden sm:block text-sm text-muted">კონკ. {t.competition}</span>
@@ -70,14 +74,14 @@ export default function Niche() {
                     ))}
                   </div>
                 </Section>
-                <Section title="ნიშის მთავარი არხები და მათი outlier-ები">
+                <Section title={`ნიშის მთავარი არხები და მათი outlier-ები · ${periodLabel(data.period)}`}>
                   <ul className="divide-y divide-line/60">
                     {data.channels.map((c) => (
                       <li key={c.id} className="py-3 flex gap-3 items-center">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={c.thumbnail} alt="" className="w-10 h-10 rounded-full" />
                         <div className="min-w-0 flex-1">
-                          <Link href={`/channel?q=${c.id}`} className="font-semibold hover:text-brand-deep">{c.title}</Link>
+                          <Link href={`/channel?q=${c.id}&period=${data.period}`} className="font-semibold hover:text-brand-deep">{c.title}</Link>
                           <p className="text-sm text-muted truncate">{fmt(c.subscribers)} გამომწერი · მედიანა {fmt(c.median)}{c.best && <> · საუკეთესო: <a className="hover:text-brand-deep" href={`https://www.youtube.com/watch?v=${c.best.id}`} target="_blank" rel="noreferrer">{c.best.title}</a></>}</p>
                         </div>
                         {c.best && <span className={`rounded-full px-3 py-1 text-sm font-bold tabular ${c.best.ratio >= OUTLIER_MEGA_X ? "bg-green-700 text-white" : c.best.ratio >= OUTLIER_X ? "bg-green-600 text-white" : "bg-paper text-muted border border-line"}`} title={`საუკეთესო ვიდეო / არხის მედიანა: ≥ ${OUTLIER_X}x = outlier`}>{c.best.ratio >= OUTLIER_X && "✓ "}{c.best.ratio}x</span>}

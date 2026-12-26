@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Icon from "./Icon";
-import { REGIONS, REGIONS_GLOBAL } from "@/lib/options";
+import { PERIODS, REGIONS, REGIONS_GLOBAL, type PeriodId } from "@/lib/options";
 import { rate, type Rating, type Tone } from "@/lib/rate";
 
 export function PageHead({ kicker, title, children }: { kicker: string; title: string; children?: ReactNode }) {
@@ -10,7 +10,7 @@ export function PageHead({ kicker, title, children }: { kicker: string; title: s
       <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-12 pb-10">
         <p className="text-sm font-semibold text-brand-deep uppercase tracking-wider">{kicker}</p>
         <h1 className="font-caps text-3xl sm:text-[44px] leading-tight mt-2">{title}</h1>
-        {children && <div className="mt-3 max-w-2xl text-muted text-lg leading-relaxed">{children}</div>}
+        {children && <div className="mt-3 max-w-4xl text-muted text-lg leading-relaxed">{children}</div>}
       </div>
     </section>
   );
@@ -21,7 +21,7 @@ export function SearchForm({ placeholder, value, onChange, onSubmit, loading, ex
 }) {
   const submit = (e: FormEvent) => { e.preventDefault(); if (value.trim()) onSubmit(value.trim()); };
   return (
-    <form onSubmit={submit} className="flex flex-col sm:flex-row gap-3 mt-6 max-w-3xl">
+    <form onSubmit={submit} className="flex flex-col sm:flex-row gap-3 mt-6 max-w-4xl">
       <input className="input flex-1" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
       {extra}
       <button className="btn-primary" disabled={loading}>{loading ? "იტვირთება…" : button}<Icon name="arrow" className="w-4 h-4" /></button>
@@ -244,6 +244,14 @@ export function RegionSelect({ value, onChange, global = false }: { value: strin
   return (
     <select className="input sm:!w-56" value={value} onChange={(e) => onChange(e.target.value)} aria-label="ქვეყანა">
       {(global ? REGIONS_GLOBAL : REGIONS).map((r) => <option key={r.code} value={r.code}>{r.label}</option>)}
+    </select>
+  );
+}
+
+export function PeriodSelect({ value, onChange, className = "sm:!w-48" }: { value: PeriodId; onChange: (v: PeriodId) => void; className?: string }) {
+  return (
+    <select className={`input ${className}`} value={value} onChange={(e) => onChange(e.target.value as PeriodId)} aria-label="ვიდეოების პერიოდი">
+      {PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
     </select>
   );
 }
