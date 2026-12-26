@@ -159,7 +159,7 @@ export async function getChannels(ids: string[]): Promise<Channel[]> {
 }
 
 /** Search (costs 100 quota units per call — cached). */
-export async function searchVideoIds(q: string, opts: { regionCode?: string; relevanceLanguage?: string; max?: number; order?: string } = {}) {
+export async function searchVideoIds(q: string, opts: { regionCode?: string; relevanceLanguage?: string; max?: number; order?: string; publishedAfter?: string } = {}) {
   const r = await yt<any>("search", {
     part: "snippet",
     type: "video",
@@ -168,6 +168,7 @@ export async function searchVideoIds(q: string, opts: { regionCode?: string; rel
     regionCode: opts.regionCode,
     relevanceLanguage: opts.relevanceLanguage,
     order: opts.order ?? "relevance",
+    publishedAfter: opts.publishedAfter,
   });
   return {
     ids: (r.items ?? []).map((i: any) => i.id?.videoId).filter(Boolean) as string[],
@@ -214,7 +215,9 @@ export async function resolveChannel(input: string): Promise<Channel | null> {
   return c ?? null;
 }
 
-export async function getUploads(playlistId: string, max = 50): Promise<Video[]> {
+/** Newest uploads first. With `since` (ISO time), only videos published after it. */
+export async function getUploads(playlistId: string, max = 50, since?: string): Promise<Video[]> {
+  const from = since ? Date.parse(since) : 0;
   const ids: string[] = [];
   let pageToken: string | undefined;
   while (ids.length < max) {
@@ -224,9 +227,12 @@ export async function getUploads(playlistId: string, max = 50): Promise<Video[]>
       maxResults: Math.min(50, max - ids.length),
       pageToken,
     });
-    ids.push(...(r.items ?? []).map((i: any) => i.contentDetails?.videoId).filter(Boolean));
+    const items: any[] = r.items ?? [];
+    const recent = items.filter((i) => !from || Date.parse(i.contentDetails?.videoPublishedAt ?? "") >= from);
+    ids.push(...recent.map((i) => i.contentDetails?.videoId).filter(Boolean));
     pageToken = r.nextPageToken;
-    if (!pageToken) break;
+    // The list is only roughly in publish order, so stop at a page with nothing recent, not at the first old video.
+    if (!pageToken || !recent.length) break;
   }
   return getVideos(ids);
 }
