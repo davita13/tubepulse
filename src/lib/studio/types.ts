@@ -4,7 +4,7 @@ import { CATEGORIES } from "../options";
 import { DEFAULT_TEMPLATE, LIMITS, TITLES } from "../thumbnail-config";
 
 /** YouTube's own limits, except PROMPT and TOPIC, which are ours. */
-export const MAX = { title: 100, descriptionBytes: 5000, tagChars: 500, topic: 150, script: LIMITS.script, prompt: 20_000, thumbnailPrompt: 8000 };
+export const MAX = { title: 100, descriptionBytes: 5000, tagChars: 500, topic: 150, script: LIMITS.script, prompt: 20_000, thumbnailPrompt: 8000, caption: 60 };
 
 export const PROMPT_KINDS = ["title", "thumbnail", "description"] as const;
 export type PromptKind = (typeof PROMPT_KINDS)[number];
@@ -40,6 +40,8 @@ export type Card = {
   /** Index of the title and thumbnail that go to YouTube. */
   chosen: number;
   thumbs: (Thumb | null)[];
+  /** Short hook written on each thumbnail; missing on cards made before captions were saved. */
+  captions?: string[];
   description: string;
   keywords: string[];
   category: string;
@@ -98,6 +100,8 @@ export const patchSchema = z.object({
   script: z.string().trim().max(MAX.script).optional().describe("2-3 sentences: what happens in the video and its main moment. The thumbnails are drawn from it"),
   titles: z.array(z.string().trim().max(MAX.title, `სათაური მაქსიმუმ ${MAX.title} სიმბოლოა.`).refine(plain, NO_BRACKETS)).max(TITLES).optional()
     .describe(`Exactly ${TITLES} alternative titles, written with the saved title prompt. Replaces the whole list`),
+  captions: z.array(z.string().trim().max(MAX.caption, `წარწერა მაქსიმუმ ${MAX.caption} სიმბოლოა.`)).max(TITLES).optional()
+    .describe("The hook text the site writes on each thumbnail, in the order of the titles, by the rules of the saved thumbnail prompt: at most 4-5 words that do not repeat the title. An empty string means no text. Replaces the whole list and costs nothing"),
   description: z.string().trim().refine(plain, NO_BRACKETS)
     .refine((s) => byteLength(s) <= MAX.descriptionBytes, `აღწერა ძალიან გრძელია: YouTube-ის ზღვარია ${MAX.descriptionBytes} ბაიტი, ქართულად დაახლოებით 1600 ასო.`).optional()
     .describe("SEO description, written with the saved description prompt. YouTube allows 5000 bytes, which is only about 1600 Georgian letters"),
