@@ -168,7 +168,7 @@ export function Headline({ label, value, note, children }: { label: string; valu
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (t: T) => void }) {
   return (
-    <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line">
+    <div role="tablist" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line">
       {tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}
           className={`px-4 py-3 text-[15px] font-semibold whitespace-nowrap border-b-[3px] -mb-px ${value === t.id ? "border-brand text-ink" : "border-transparent text-muted hover:text-ink"}`}>

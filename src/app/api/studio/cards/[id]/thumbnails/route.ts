@@ -24,6 +24,6 @@ export async function PUT(req: Request, ctx: RouteContext<"/api/studio/cards/[id
     const i = index.safeParse(Number(param(req, "i") || NaN));
     const image = Buffer.from(await req.arrayBuffer());
     if (!i.success || !image.length) bad("სურათი ცარიელია.");
-    return replaceThumb((await ctx.params).id, i.data!, image, param(req, "captioned") === "1");
+    return replaceThumb((await ctx.params).id, i.data!, image);
   });
 }

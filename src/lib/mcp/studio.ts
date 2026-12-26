@@ -13,8 +13,8 @@ const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 const SITE = host ? `https://${host}` : "http://localhost:3000";
 
 export const STUDIO_INSTRUCTIONS =
-  "To prepare and upload a video: 1) start_video_card, which returns the user's saved prompts; 2) write the 3 titles strictly by the title prompt, and the description and keywords strictly by the description prompt, then save them with update_video_card; " +
-  "3) draw_card_thumbnails, which applies the thumbnail prompt itself; 4) show the user the titles, thumbnails and description, and agree on the channel, the chosen title and the publish time; 5) upload_video, then finish_video_upload. " +
+  "To prepare and upload a video: 1) start_video_card, which returns the user's saved prompts; 2) write the 3 titles strictly by the title prompt, and the description and keywords strictly by the description prompt, and for each title a caption by the text rules of the thumbnail prompt, then save them with update_video_card; " +
+  "3) draw_card_thumbnails, which draws by the thumbnail prompt itself and writes the captions on the images; 4) show the user the titles, thumbnails and description, and agree on the channel, the chosen title and the publish time; 5) upload_video, then finish_video_upload. " +
   "Base everything on the script or on what the user says about the video, never on guesses. A saved prompt is the user's own instruction for that text; if it asks for research, use the keyword tools.";
 
 const cardId = z.string().min(1).max(20).describe("Card id from start_video_card or list_video_cards");
@@ -23,13 +23,13 @@ const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: fal
 
 /** Cards count titles and thumbnails from 0, people and Claude from 1. */
 function view(c: Card) {
-  const { titles, thumbs, chosen, ...rest } = c;
+  const { titles, thumbs, captions, chosen, ...rest } = c;
   const gaps = missing(c);
   return {
     ...rest,
     status: `${statusOf(c)} (${STATUS[statusOf(c)].label})`,
     options: titles.map((title, i) => ({
-      number: i + 1, title, thumbnail: thumbs[i]?.url ?? null, chosen: i === chosen,
+      number: i + 1, title, caption: captions?.[i] ?? "", thumbnail: thumbs[i]?.url ?? null, chosen: i === chosen,
       ...(thumbs[i] && thumbs[i].title !== title ? { note: "The title changed after this thumbnail was made" } : {}),
     })),
     ...(gaps.length ? { missingBeforeUpload: gaps } : {}),
@@ -90,7 +90,7 @@ export function registerStudioTools(server: McpServer) {
     "start_video_card",
     {
       title: "ახალი ვიდეოს ბარათი",
-      description: "Creates an empty card for one video and returns the prompts that its titles, description and keywords must be written with, plus the connected channels.",
+      description: "Creates an empty card for one video and returns the prompts that its titles, thumbnail captions, description and keywords must be written with, plus the connected channels.",
       inputSchema: z.object({ topic: patchSchema.shape.topic.unwrap(), script: patchSchema.shape.script }),
       annotations: WRITE,
     },
@@ -98,8 +98,8 @@ export function registerStudioTools(server: McpServer) {
       answer(async () => {
         const card = await createCard({ topic, script });
         const state = await readState();
-        const { title, description } = promptsOf(state);
-        return { card: view(card), prompts: { titles: title, descriptionAndKeywords: description }, channels: channelsOf(state).map((c) => ({ id: c.id, title: c.title })) };
+        const { title, thumbnail, description } = promptsOf(state);
+        return { card: view(card), prompts: { titles: title, thumbnailsAndCaptions: thumbnail, descriptionAndKeywords: description }, channels: channelsOf(state).map((c) => ({ id: c.id, title: c.title })) };
       }),
   );
 

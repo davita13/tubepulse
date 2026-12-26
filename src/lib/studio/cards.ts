@@ -2,6 +2,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { del } from "@vercel/blob";
+import { captionImage } from "../thumbnail-caption";
 import { TITLES } from "../thumbnail-config";
 import { imageStoreReady, storeImage, type StoredImage } from "../thumbnail-store";
 import { thumbnailImage, titlePrompts } from "../thumbnails";
@@ -30,9 +31,10 @@ function apply(s: State, c: StoredCard, p: FullPatch) {
     }
   }
   const titles = p.titles && Array.from({ length: TITLES }, (_, i) => p.titles![i] ?? "");
+  const captions = p.captions && Array.from({ length: TITLES }, (_, i) => p.captions![i] ?? "");
   const chosen = p.chosen ?? c.chosen;
   if (c.videoId && !(titles ?? c.titles)[chosen]) bad("ატვირთულ ვიდეოს სათაური უნდა ჰქონდეს.");
-  Object.assign(c, Object.fromEntries(Object.entries({ ...p, titles }).filter(([, v]) => v !== undefined)), { updatedAt: new Date().toISOString() });
+  Object.assign(c, Object.fromEntries(Object.entries({ ...p, titles, captions }).filter(([, v]) => v !== undefined)), { updatedAt: new Date().toISOString() });
 }
 
 export async function createCard(p: Patch & { topic: string }): Promise<Card> {
@@ -74,13 +76,43 @@ export async function updateCard(id: string, patch: FullPatch): Promise<Changed>
     apply(state, card, { ...patch });
     return { before, card, state };
   });
-  if (!card.videoId) return { card: publicCard(card), warnings: [] };
+  const recaption = card.thumbs.flatMap((t, i) => (t && captionOf(card, i) !== captionOf(before, i) ? [i] : []));
+  if (recaption.length) {
+    // The card goes to YouTube below with its other changes; saveThumbs sends the new image.
+    const { made, warnings } = await recaptioned(card, recaption);
+    const saved = made.size ? await saveThumbs(id, made) : { card: publicCard(card), warnings: [] };
+    return { card: saved.card, warnings: [...warnings, ...saved.warnings, ...(await pushChanges(state, before, card))] };
+  }
+  return { card: publicCard(card), warnings: await pushChanges(state, before, card) };
+}
+
+const captionOf = (c: StoredCard, i: number) => c.captions?.[i] ?? "";
+
+/** Writes the captions again on the images without text that were kept for this. */
+async function recaptioned(card: StoredCard, which: number[]) {
+  const made = new Map<number, Thumb>(), warnings: string[] = [];
+  await Promise.all(which.map(async (i) => {
+    const thumb = card.thumbs[i]!, text = captionOf(card, i);
+    try {
+      let url = thumb.base;
+      if (text) {
+        const res = await fetch(thumb.base, { signal: AbortSignal.timeout(20_000) });
+        if (!res.ok) throw new YtError("სურათი ვერ ჩაიტვირთა.", 502);
+        ({ url } = await storeImage(await captionImage(Buffer.from(await res.arrayBuffer()), text)));
+      }
+      made.set(i, { ...thumb, url });
+    } catch (e) { warnings.push(`წარწერა ${i + 1}: ${message(e)}`); }
+  }));
+  return { made, warnings };
+}
+
+async function pushChanges(state: State, before: StoredCard, card: StoredCard): Promise<string[]> {
+  if (!card.videoId) return [];
   const view = (c: StoredCard): Record<VideoField, unknown> => ({ ...c, title: c.titles[c.chosen] });
   const [a, b] = [view(before), view(card)];
   const fields = VIDEO_FIELDS.filter((f) => JSON.stringify(a[f]) !== JSON.stringify(b[f]));
   const thumb = card.thumbs[card.chosen];
-  const warnings = await push(state, card, fields, thumb && thumb.url !== before.thumbs[before.chosen]?.url ? thumb : null);
-  return { card: publicCard(card), warnings };
+  return push(state, card, fields, thumb && thumb.url !== before.thumbs[before.chosen]?.url ? thumb : null);
 }
 
 export async function deleteCard(id: string) {
@@ -98,11 +130,12 @@ async function discard(thumbs: (Thumb | null)[], keep: string[] = []) {
   if (urls.length) await del(urls).catch((e) => console.error("studio: old thumbnails not deleted", e));
 }
 
-async function saveThumbs(id: string, made: Map<number, Thumb>): Promise<Changed> {
+async function saveThumbs(id: string, made: Map<number, Thumb>, clearCaptions = false): Promise<Changed> {
   const { old, card, state } = await changeState((state) => {
     const card = findCard(state, id);
     const old = [...made.keys()].map((i) => card.thumbs[i]);
     for (const [i, t] of made) card.thumbs[i] = t;
+    if (clearCaptions && card.captions) card.captions = card.captions.map((x, i) => (made.has(i) ? "" : x));
     card.updatedAt = new Date().toISOString();
     return { old, card, state };
   });
@@ -123,22 +156,34 @@ export async function drawThumbs(id: string, which?: number[]): Promise<Changed 
   const template = promptsOf(state).thumbnail;
   const withScript = /\{script\}/i.test(template) || !card.script ? template : `${template}\nრა ხდება ვიდეოში: {script}`;
   const prompts = await titlePrompts(filled.map((i) => card.titles[i]), card.script, withScript);
-  const results = await Promise.allSettled(todo.map(async (i) => ({ index: i, ...(await storeImage(await thumbnailImage(prompts[filled.indexOf(i)], 200_000))) })));
+  const results = await Promise.allSettled(todo.map(async (i) => ({ index: i, ...(await storeWithCaption(await thumbnailImage(prompts[filled.indexOf(i)], 200_000), captionOf(card, i))) })));
   const images = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
   const failed = results.flatMap((r, n) => (r.status === "rejected" ? [`თამბნეილი ${todo[n] + 1}: ${message(r.reason)}`] : []));
   if (!images.length) throw new YtError(failed.join(" "), 502);
-  const saved = await saveThumbs(id, new Map(images.map((x) => [x.index, { url: x.url, base: x.url, title: card.titles[x.index] }])));
+  const saved = await saveThumbs(id, new Map(images.map((x) => [x.index, { url: x.url, base: x.base, title: card.titles[x.index] }])));
   return { ...saved, images, warnings: [...failed, ...saved.warnings] };
 }
 
-/** Saves an image made in the browser: the user's own picture, or the drawn one with a caption on it. */
-export async function replaceThumb(id: string, index: number, image: Buffer, captioned: boolean): Promise<Changed> {
+/** Keeps the image without text too, so that the caption can be changed later without drawing again. */
+async function storeWithCaption(image: Buffer, caption: string): Promise<StoredImage & { base: string }> {
+  const plain = await storeImage(image);
+  if (!caption) return { ...plain, base: plain.url };
+  try {
+    return { ...(await storeImage(await captionImage(image, caption))), base: plain.url };
+  } catch (e) {
+    console.error("studio: caption failed", e); // the drawn image is already paid for
+    return { ...plain, base: plain.url };
+  }
+}
+
+/** Saves the user's own picture, without a caption. */
+export async function replaceThumb(id: string, index: number, image: Buffer): Promise<Changed> {
   const card = findCard(await readState(), id);
   const { url } = await storeImage(image).catch((e) => {
     console.error("studio: image not stored", e);
     throw new YtError("სურათი ვერ შეინახა. სცადეთ JPG ან PNG ფაილი.", 400);
   });
-  return saveThumbs(id, new Map([[index, { url, base: (captioned && card.thumbs[index]?.base) || url, title: card.titles[index] }]]));
+  return saveThumbs(id, new Map([[index, { url, base: url, title: card.titles[index] }]]), true);
 }
 
 /** Checks the card and returns the one-time address that the video file is sent to. */

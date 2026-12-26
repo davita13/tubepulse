@@ -27,8 +27,8 @@ function Count({ now, max, unit }: { now: number; max: number; unit: string }) {
   return <span className={`text-sm tabular ${now > max ? "text-bad font-semibold" : "text-muted"}`}>{now} / {max} {unit}</span>;
 }
 
-function CaptionEditor({ base, onSave, onCancel }: { base: string; onSave: (image: Blob) => Promise<void>; onCancel: () => void }) {
-  const [text, setText] = useState("");
+function CaptionEditor({ base, initial, onSave, onCancel }: { base: string; initial: string; onSave: (text: string) => Promise<void>; onCancel: () => void }) {
+  const [text, setText] = useState(initial);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -48,16 +48,15 @@ function CaptionEditor({ base, onSave, onCancel }: { base: string; onSave: (imag
     document.fonts.load('100px "DG Caps"', text || "ა").then(draw, draw);
     return () => { live = false; };
   }, [img, text]);
-  const save = () => ref.current?.toBlob(async (b) => {
-    if (!b) return;
+  const save = async () => {
     setSaving(true);
-    try { await onSave(b); } catch (e) { setError(errorText(e)); } finally { setSaving(false); }
-  }, "image/jpeg", 0.92);
+    try { await onSave(text.trim()); } catch (e) { setError(errorText(e)); } finally { setSaving(false); }
+  };
   return (
     <div className="p-4 grid gap-3 border-t border-line">
       <canvas ref={ref} width={W} height={H} role="img" aria-label="თამბნეილი წარწერით" className="w-full h-auto rounded-lg bg-paper" />
       <label className="grid gap-1.5 text-sm text-muted">წარწერა
-        <input className="input !min-h-[44px] !py-2 text-ink" maxLength={60} value={text} onChange={(e) => setText(e.target.value)} placeholder="2-4 სიტყვა" />
+        <input className="input !min-h-[44px] !py-2 text-ink" maxLength={MAX.caption} value={text} onChange={(e) => setText(e.target.value)} placeholder="2-4 სიტყვა" />
       </label>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-primary !min-h-[44px] !py-2 !px-4 text-[15px]" disabled={!img || saving} onClick={save}>{saving ? "ინახება…" : text.trim() ? "წარწერის შენახვა" : "წარწერის გარეშე შენახვა"}</button>
@@ -137,7 +136,8 @@ export default function CardEditor({ card, channels, connectUrl, onChange, onClo
     });
     setDrawing([]);
   };
-  const putImage = (i: number, image: Blob, captioned: boolean) => api<Changed>("PUT", `${path}/thumbnails?i=${i}${captioned ? "&captioned=1" : ""}`, image);
+  const putImage = (i: number, image: Blob) => api<Changed>("PUT", `${path}/thumbnails?i=${i}`, image);
+  const putCaption = (i: number, text: string) => api<Changed>("PATCH", path, { captions: d.titles.map((_, j) => (j === i ? text : card.captions?.[j] ?? "")) });
   const upload = async (file: File) => {
     setProgress(0);
     await run("upload", () => uploadVideo(card, file, setProgress), "ვიდეო YouTube-ზეა.");
@@ -195,15 +195,15 @@ export default function CardEditor({ card, channels, connectUrl, onChange, onClo
                     <label className={`chip cursor-pointer hover:border-brand focus-within:border-brand ${busy ? "opacity-60" : ""}`}>საკუთარი სურათი
                       <input type="file" accept="image/*" className="sr-only" disabled={!!busy} onChange={(e) => {
                         const f = e.target.files?.[0]; e.target.value = "";
-                        if (f) run("image", async () => putImage(i, await fitImage(f), false));
+                        if (f) run("image", async () => putImage(i, await fitImage(f)));
                       }} />
                     </label>
                     {thumb && t.trim() && <button type="button" className="chip hover:border-brand" disabled={!!busy} onClick={() => draw([i])}>თავიდან დახატვა (≈$0.05)</button>}
                   </div>
                 </div>
                 {caption === i && thumb && (
-                  <CaptionEditor key={thumb.base} base={thumb.base} onCancel={() => setCaption(null)}
-                    onSave={async (image) => { const r = await putImage(i, image, true); onChange(r.card); setWarnings(r.warnings ?? []); setCaption(null); }} />
+                  <CaptionEditor key={thumb.base} base={thumb.base} initial={card.captions?.[i] ?? ""} onCancel={() => setCaption(null)}
+                    onSave={async (text) => { const r = await putCaption(i, text); onChange(r.card); setWarnings(r.warnings ?? []); setCaption(null); }} />
                 )}
               </li>
             );
