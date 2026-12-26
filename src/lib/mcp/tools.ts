@@ -8,6 +8,7 @@ import { CATEGORIES, REGIONS, REGIONS_GLOBAL } from "../options";
 import { researchKeyword, researchNiche, researchTrending } from "../research";
 import { LIMITS, VARIANTS } from "../thumbnail-config";
 import { promptsOf, readState, storeReady } from "../studio/store";
+import { promptChannels, promptFor } from "../studio/types";
 import { answer, reply, type Content } from "./reply";
 import { STUDIO_INSTRUCTIONS, registerStudioTools } from "./studio";
 import { createThumbnails } from "./thumbnails";
@@ -27,7 +28,11 @@ const watch = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
 
 /** The studio may not be set up yet, and thumbnails have to work without it. */
-const savedTemplate = async () => (storeReady() ? promptsOf(await readState()).thumbnail : undefined);
+async function savedTemplate(channel?: string) {
+  if (!storeReady()) return undefined;
+  const prompt = promptsOf(await readState()).thumbnail;
+  return promptFor(prompt, channel ?? promptChannels(prompt)[0] ?? "");
+}
 
 export function registerTools(server: McpServer) {
   registerStudioTools(server);
@@ -122,13 +127,14 @@ export function registerTools(server: McpServer) {
         title: z.string().trim().min(1).max(LIMITS.title).describe("The video title"),
         script: z.string().trim().max(LIMITS.script).default("").describe("2-3 sentences: what happens in the video and its main moment"),
         style: z.string().trim().max(LIMITS.template).optional().describe("The user's own style instructions or prompt template, if they gave any. Leave out to use the thumbnail prompt saved on the site"),
+        channel: z.string().trim().max(100).optional().describe("Name of the YouTube channel the video is for. The saved prompt can hold different colors for each channel; left out, the first one in it is used"),
         variants: z.number().int().min(1).max(VARIANTS).default(VARIANTS).describe("How many images to draw"),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
-    ({ title, script, style, variants }) =>
+    ({ title, script, style, channel, variants }) =>
       reply(async () => {
-        const { images, errors, keepDays } = await createThumbnails({ title, script, template: style ? undefined : await savedTemplate(), style, count: variants });
+        const { images, errors, keepDays } = await createThumbnails({ title, script, template: style ? undefined : await savedTemplate(channel), style, count: variants });
         const links = images.map(({ url, downloadUrl }, i) => ({ variant: i + 1, url, downloadUrl }));
         return [
           { type: "text", text: JSON.stringify({ images: links, linksExpireAfterDays: keepDays, ...(errors.length ? { failed: errors } : {}) }) },

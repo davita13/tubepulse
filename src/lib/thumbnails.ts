@@ -150,7 +150,7 @@ export async function titlePrompts(titles: string[], script: string, template: s
     return [
       `YouTube thumbnail image for a video titled "${title}".`,
       "Show what this exact title promises: its specific subject, situation and feeling, so that the title and the image clearly belong together.",
-      others.length ? `Other thumbnails are made separately for these titles, so do not illustrate them, and choose a clearly different scene, setting and main color: ${others.map((t) => `"${t}"`).join(", ")}.` : "",
+      others.length ? `Other thumbnails are made separately for these titles, so do not illustrate them, and choose a clearly different scene and setting, and a different main color unless the instructions below set the colors: ${others.map((t) => `"${t}"`).join(", ")}.` : "",
       `Suggested framing, if it suits the title: ${ANGLES[i % ANGLES.length]}`,
       "Main subject on the right, calm uncluttered left third, readable at a very small size.",
       fillTemplate(template, title, script),

@@ -27,6 +27,19 @@ export const DEFAULT_PROMPTS: Prompts = {
 keyword-ები: 8-15 ფრაზა, ჯერ ყველაზე ზუსტი, მერე უფრო ზოგადი.`,
 };
 
+const CHANNEL_LINE = /^\s*\[([^\]\n]+)\]\s*(.*)$/;
+const plainName = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+/** The channels that a prompt has lines of their own for, such as "[DG Creator] colors: ...". */
+export const promptChannels = (prompt: string) => [...new Set(prompt.split("\n").flatMap((l) => CHANNEL_LINE.exec(l)?.[1] ?? []))];
+/** Leaves the common lines and those of one channel. */
+export function promptFor(prompt: string, channel: string): string {
+  const title = plainName(channel);
+  return prompt.split("\n").flatMap((l) => {
+    const m = CHANNEL_LINE.exec(l);
+    return !m ? [l] : title.includes(plainName(m[1])) ? [m[2]] : []; // the channel's YouTube title may be longer
+  }).join("\n");
+}
+
 /** `base` is the image without a caption; `title` is the title it was drawn for. */
 export type Thumb = { url: string; base: string; title: string };
 
