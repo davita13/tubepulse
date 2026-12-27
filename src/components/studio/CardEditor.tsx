@@ -113,7 +113,7 @@ export default function CardEditor({ card, channels, connectUrl, onChange, onClo
     try {
       const r = await job();
       if (r) { onChange(r.card); setWarnings(r.warnings ?? []); }
-      setNote(done);
+      setNote(what === "sync" && r?.warnings?.length ? "" : done);
       return true;
     } catch (e) { setError(errorText(e)); return false; } finally { setBusy(null); }
   };
@@ -144,6 +144,14 @@ export default function CardEditor({ card, channels, connectUrl, onChange, onClo
     await run("upload", () => uploadVideo(card, file, setProgress), "ვიდეო YouTube-ზეა.");
     setProgress(null);
   };
+
+  /** The card keeps everything except the deleted video and a date that has passed. */
+  const release = () => run("release", async () => {
+    const r = await api<Changed>("DELETE", `${path}/video`);
+    const publishAt = toLocalInput(r.card.publishAt);
+    setD((x) => ({ ...x, publishAt })); setSaved((x) => ({ ...x, publishAt }));
+    return r;
+  }, "ბარათი მზადაა. აირჩიე ვიდეოს ფაილი.");
 
   const missingImages = d.titles.filter((t, i) => t.trim() && !card.thumbs[i]).length;
 
@@ -273,6 +281,7 @@ export default function CardEditor({ card, channels, connectUrl, onChange, onClo
             </label>
           )}
           {live && <button type="button" className="chip min-h-[44px] hover:border-brand" disabled={!!busy || dirty} onClick={() => run("sync", () => api<Changed>("POST", `${path}/finish`), "YouTube განახლდა")}>ყველაფრის თავიდან გაგზავნა YouTube-ზე</button>}
+          {live && <button type="button" className="chip min-h-[44px] hover:border-brand" title="თუ ძველი ვიდეო YouTube-ზე წაშალე" disabled={!!busy || dirty} onClick={release}>{busy === "release" ? "მოწმდება…" : "ახალი ვიდეოს ატვირთვა"}</button>}
           {statusOf(card) === "uploading" && progress === null && (
             <button type="button" className="chip min-h-[44px] hover:border-brand" disabled={!!busy} onClick={() => run("check", async () => {
               const r = await api<(Changed & { done: true }) | { done: false; received: number; size: number }>("POST", `${path}/finish`);
