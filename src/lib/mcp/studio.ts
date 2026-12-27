@@ -140,7 +140,8 @@ export function registerStudioTools(server: McpServer) {
       title: "ვიდეოს ატვირთვა",
       description:
         "Starts uploading the rendered video file of a complete card to the user's YouTube channel. Call it only after the user has approved the channel, title, thumbnail and publish time. " +
-        "If you can run commands where the file is, send it with the returned command. If you cannot reach the file, give the user the page link instead: they pick the file there and the site uploads it. Either way the video stays private until finish_video_upload sets the schedule.",
+        "If you can run commands where the file is, send it with the returned command. If you cannot reach the file, give the user the page link instead: they pick the file there and the site uploads it. Either way the video stays private until finish_video_upload sets the schedule. " +
+        "If the card's earlier video was deleted on YouTube, the same card takes a new one, with its titles and thumbnails; the user does this on the page with the button „ახალი ვიდეოს ატვირთვა“.",
       inputSchema: z.object({
         id: cardId,
         fileSize: z.number().int().positive().optional().describe("Exact size of the file in bytes. Leave out if you cannot reach the file"),

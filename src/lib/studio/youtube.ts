@@ -66,6 +66,8 @@ export async function uploadProgress(uri: string, size: number): Promise<Progres
   return { videoId: id };
 }
 
+const gone = () => new YtError("ვიდეო YouTube-ზე ვერ მოიძებნა. თუ წაშალეთ, ბარათზე დააჭირეთ „ახალი ვიდეოს ატვირთვას“.", 404);
+
 export async function setThumbnail(token: string, videoId: string, imageUrl: string) {
   const image = await fetch(imageUrl);
   if (!image.ok) throw new YtError("თამბნეილის ფაილი ვერ მოიძებნა.", 502);
@@ -78,6 +80,7 @@ export async function setThumbnail(token: string, videoId: string, imageUrl: str
     await failure(res, "thumbnail");
     throw new YtError("YouTube-მა თამბნეილი არ მიიღო. არხს ტელეფონით ვერიფიკაცია სჭირდება: youtube.com/verify", 403);
   }
+  if (res.status === 404) throw gone();
   if (!res.ok) throw await failure(res, "თამბნეილი ვერ დაყენდა");
 }
 
@@ -91,7 +94,7 @@ export const VIDEO_FIELDS: VideoField[] = ["title", "description", "keywords", "
 export async function updateVideo(token: string, c: StoredCard, fields: VideoField[]) {
   const found = await gget(token, `${DATA}/videos?part=snippet,status&id=${c.videoId}`);
   const now = found.items?.[0];
-  if (!now) throw new YtError("ვიდეო YouTube-ზე ვერ მოიძებნა. შეიძლება წაშლილია.", 404);
+  if (!now) throw gone();
   const has = (f: VideoField) => fields.includes(f);
   const s = pick(now.snippet, ["title", "description", "tags", "categoryId", "defaultLanguage", "defaultAudioLanguage"]);
   const next = snippet(c);
@@ -114,6 +117,13 @@ export async function updateVideo(token: string, c: StoredCard, fields: VideoFie
     body: JSON.stringify({ id: c.videoId, snippet: s, status: st }),
   });
   if (!res.ok) throw await failure(res, "ვიდეოს მონაცემები ვერ განახლდა");
+}
+
+/** Whether the channel still has this video, private ones included. */
+export async function videoExists(token: string, videoId: string): Promise<boolean> {
+  const r = await gget(token, `${DATA}/videos?part=id&id=${videoId}`);
+  if (!Array.isArray(r.items)) throw new YtError("YouTube-მა გაუგებარი პასუხი დააბრუნა. სცადეთ თავიდან.", 502);
+  return r.items.length > 0;
 }
 
 /** Which of these videos are public now, with the time they went public. */

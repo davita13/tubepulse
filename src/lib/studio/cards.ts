@@ -9,7 +9,7 @@ import { thumbnailImage, titlePrompts } from "../thumbnails";
 import { YtError } from "../youtube";
 import { changeState, findCard, promptsOf, publicCard, readState, refreshTokenOf, type State, type StoredCard } from "./store";
 import { missing, promptChannels, promptFor, type Card, type Patch, type Thumb } from "./types";
-import { VIDEO_FIELDS, channelToken, openUpload, publicVideos, setThumbnail, updateVideo, uploadProgress, type VideoField } from "./youtube";
+import { VIDEO_FIELDS, channelToken, openUpload, publicVideos, setThumbnail, updateVideo, uploadProgress, videoExists, type VideoField } from "./youtube";
 
 const bad = (message: string): never => { throw new YtError(message, 400); };
 const message = (e: unknown) => {
@@ -66,7 +66,7 @@ async function push(s: State, c: StoredCard, fields: VideoField[], thumb: Thumb 
   const jobs = [...(thumb ? [() => setThumbnail(token, c.videoId!, thumb.url)] : []), ...(fields.length ? [() => updateVideo(token, c, fields)] : [])];
   const warnings: string[] = [];
   for (const job of jobs) await job().catch((e) => warnings.push(message(e)));
-  return warnings;
+  return [...new Set(warnings)]; // a deleted video fails every job in the same way
 }
 
 export async function updateCard(id: string, patch: FullPatch): Promise<Changed> {
@@ -189,11 +189,29 @@ export async function replaceThumb(id: string, index: number, image: Buffer): Pr
   return saveThumbs(id, new Map([[index, { url, base: url, title: card.titles[index] }]]), true);
 }
 
+/** Lets a card take a new video after its old one was deleted on YouTube. Titles, thumbnails and texts stay. */
+export async function releaseVideo(id: string): Promise<Card> {
+  const state = await readState();
+  const { videoId, channelId } = findCard(state, id);
+  if (videoId && (await videoExists(await channelToken(refreshTokenOf(state, channelId)), videoId)))
+    bad("ვიდეო YouTube-ზე ისევ არის. ჯერ YouTube Studio-ში წაშალეთ. თუ ახლახან წაშალეთ, რამდენიმე წუთში სცადეთ.");
+  return changeState((s) => {
+    const c = findCard(s, id);
+    if (videoId && c.videoId === videoId) {
+      delete c.videoId;
+      delete c.publishedAt;
+      if (c.publishAt && Date.parse(c.publishAt) <= Date.now()) c.publishAt = null;
+      c.updatedAt = new Date().toISOString();
+    }
+    return publicCard(c);
+  });
+}
+
 /** Checks the card and returns the one-time address that the video file is sent to. */
 export async function startUpload(id: string, file: { size: number; type: string }, origin: string) {
+  if (findCard(await readState(), id).videoId) await releaseVideo(id);
   const state = await readState();
   const card = findCard(state, id);
-  if (card.videoId) bad("ამ ბარათის ვიდეო უკვე ატვირთულია.");
   const gaps = missing(card);
   if (gaps.length) bad(`ატვირთვამდე შესავსებია: ${gaps.join(", ")}.`);
   if (card.publishAt && Date.parse(card.publishAt) <= Date.now()) bad("გამოქვეყნების დრო უკვე გავიდა. აირჩიეთ ახალი დრო.");
