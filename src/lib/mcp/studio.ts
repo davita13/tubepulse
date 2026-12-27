@@ -177,7 +177,7 @@ export function registerStudioTools(server: McpServer) {
         if (cancel) return { cancelled: true, card: view(await cancelUpload(id)) };
         const r = await finishUpload(id);
         return r.done
-          ? { done: true, ...withWarnings(r), abTest: "YouTube has no API for A/B tests. Once the video is public, the user can add the other two titles and thumbnails in YouTube Studio on a computer: A/B Testing." }
+          ? { done: true, ...withWarnings(r), abTest: `YouTube has no API for A/B tests, so only the chosen title and thumbnail are set. Tell the user this, and that ${SITE}/studio?card=${id} has all 3 titles and thumbnails ready to copy into YouTube Studio on a computer (A/B Testing, then Title and thumbnail). YouTube does not test private videos. Changing the title or thumbnail during a test stops it.` }
           : { done: false, receivedBytes: r.received, totalBytes: r.size, next: "The file has not fully arrived. Let the running upload finish, or cancel and start again with upload_video." };
       }),
   );

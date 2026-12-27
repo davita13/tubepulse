@@ -5,6 +5,7 @@ import { MAX, byteLength, missing, statusOf, tagChars, type Card, type ChannelIn
 import Icon from "../Icon";
 import { H, W, paint } from "../thumb-canvas";
 import { ErrorBox, Section } from "../ui";
+import AbTest from "./AbTest";
 import { StatusChip } from "./Studio";
 import { api, errorText, toLocalInput, when, type Changed } from "./api";
 import { uploadVideo } from "./upload";
@@ -158,6 +159,8 @@ export default function CardEditor({ card, channels, connectUrl, onChange, onClo
         {live && <a className="ml-auto underline underline-offset-4 text-brand-deep font-semibold" target="_blank" rel="noreferrer" href={`https://studio.youtube.com/video/${card.videoId}/edit`}>YouTube Studio-ში გახსნა</a>}
       </div>
 
+      {live && <AbTest card={card} />}
+
       <Section title="ვიდეო">
         <div className="grid lg:grid-cols-2 gap-5">
           <label className="grid gap-2 content-start"><span className="font-semibold">სამუშაო სახელი</span>
@@ -170,7 +173,7 @@ export default function CardEditor({ card, channels, connectUrl, onChange, onClo
       </Section>
 
       <Section title="3 სათაური და 3 თამბნეილი">
-        <p className="text-muted mb-4">YouTube-ზე არჩეული წყვილი აიტვირთება. დანარჩენ ორს გამოქვეყნების შემდეგ YouTube Studio-ს A/B ტესტში დაამატებ.</p>
+        <p className="text-muted mb-4">YouTube-ზე არჩეული წყვილი აიტვირთება. დანარჩენ ორს YouTube Studio-ს A/B ტესტში დაამატებ: ატვირთვის შემდეგ აქ გამოჩნდება, როგორ.</p>
         <ul className="grid md:grid-cols-3 gap-5">
           {d.titles.map((t, i) => {
             const thumb = card.thumbs[i];
